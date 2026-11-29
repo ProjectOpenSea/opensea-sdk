@@ -107,9 +107,14 @@ function createViemSigner(
 function createViemProvider(publicClient: PublicClient): OpenSeaProvider {
   return {
     async waitForTransaction(hash: string) {
-      await publicClient.waitForTransactionReceipt({
+      // Resolves with status "reverted", rather than throwing, when the
+      // transaction was mined but reverted.
+      const receipt = await publicClient.waitForTransactionReceipt({
         hash: hash as `0x${string}`,
       })
+      if (receipt.status === "reverted") {
+        throw new Error(`Transaction ${hash} reverted onchain`)
+      }
     },
   }
 }
