@@ -88,6 +88,20 @@ The total value of your open offers can't exceed 1000x your wallet balance.
 
 To create several offers with one signature, see [bulk order creation](advanced-use-cases.md#bulk-order-creation).
 
+### Wrapping the native token
+
+Offers on most chains are paid in the chain's wrapped native token (WETH on Ethereum and Base, WAVAX on Avalanche, WAPE on ApeChain). To turn native balance into the wrapped token, or back, call `wrapNative` and `unwrapNative`:
+
+```typescript
+// Wrap 0.5 of the native token (ETH on Ethereum, POL on Polygon, and so on)
+await openseaSDK.wrapNative({ amount: "0.5", accountAddress });
+
+// Unwrap it again
+await openseaSDK.unwrapNative({ amount: "0.5", accountAddress });
+```
+
+Both use the wrapped token of the chain the SDK was created for. On Polygon that is WPOL, while offers there default to bridged WETH, so wrapping POL does not fund a Polygon offer. Arc and Stable have no wrapped native token (offers spend the native stablecoin through its ERC-20 mirror), and both methods throw there. `wrapEth` and `unwrapWeth` are deprecated aliases that take `amountInEth`.
+
 ## Making listings
 
 To sell an item, call `createListing`:

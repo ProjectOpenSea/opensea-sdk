@@ -174,31 +174,67 @@ export class BaseOpenSeaSDK {
   // ─── Token Operations ──────────────────────────────────────────────
 
   /**
-   * Wrap native asset into wrapped native asset (e.g. ETH into WETH, POL into WPOL).
-   * Wrapped native assets are needed for making offers.
+   * Wrap the chain's native token into its wrapped ERC-20 (for example ETH into
+   * WETH on Ethereum and Base, POL into WPOL on Polygon, AVAX into WAVAX on Avalanche).
+   * The wrapped native token is the default offer currency on most chains.
+   * Emits the `WrapNative` event when the transaction is prompted.
    * @param options
-   * @param options.amountInEth Amount of native asset to wrap
-   * @param options.accountAddress Address of the user's wallet containing the native asset
+   * @param options.amount Amount of the native token to wrap, in decimal units (for example "0.1")
+   * @param options.accountAddress Address of the wallet holding the native token
+   * @throws On chains without a wrapped native token (Arc, Stable), and when the transaction is denied or reverts
    */
-  public async wrapEth(options: {
-    amountInEth: Amount
-    accountAddress: string
-  }) {
-    return this._tokensManager.wrapEth(options)
+  public async wrapNative(options: { amount: Amount; accountAddress: string }) {
+    return this._tokensManager.wrapNative(options)
   }
 
   /**
-   * Unwrap wrapped native asset into native asset (e.g. WETH into ETH, WPOL into POL).
-   * Emits the `UnwrapWeth` event when the transaction is prompted.
+   * Unwrap the chain's wrapped native ERC-20 back into the native token (for
+   * example WETH into ETH, WPOL into POL, WAVAX into AVAX).
+   * Emits the `UnwrapNative` event when the transaction is prompted.
    * @param options
-   * @param options.amountInEth How much wrapped native asset to unwrap
-   * @param options.accountAddress Address of the user's wallet containing the wrapped native asset
+   * @param options.amount Amount of the wrapped native token to unwrap, in decimal units (for example "0.1")
+   * @param options.accountAddress Address of the wallet holding the wrapped native token
+   * @throws On chains without a wrapped native token (Arc, Stable), and when the transaction is denied or reverts
    */
-  public async unwrapWeth(options: {
+  public async unwrapNative(options: {
+    amount: Amount
+    accountAddress: string
+  }) {
+    return this._tokensManager.unwrapNative(options)
+  }
+
+  /**
+   * @deprecated Use {@link OpenSeaSDK.wrapNative}, which takes `amount` instead of `amountInEth`
+   * and works the same on every chain.
+   * @param options
+   * @param options.amountInEth Amount of the native token to wrap
+   * @param options.accountAddress Address of the wallet holding the native token
+   */
+  public async wrapEth({
+    amountInEth,
+    accountAddress,
+  }: {
     amountInEth: Amount
     accountAddress: string
   }) {
-    return this._tokensManager.unwrapWeth(options)
+    return this.wrapNative({ amount: amountInEth, accountAddress })
+  }
+
+  /**
+   * @deprecated Use {@link OpenSeaSDK.unwrapNative}, which takes `amount` instead of `amountInEth`
+   * and works the same on every chain.
+   * @param options
+   * @param options.amountInEth Amount of the wrapped native token to unwrap
+   * @param options.accountAddress Address of the wallet holding the wrapped native token
+   */
+  public async unwrapWeth({
+    amountInEth,
+    accountAddress,
+  }: {
+    amountInEth: Amount
+    accountAddress: string
+  }) {
+    return this.unwrapNative({ amount: amountInEth, accountAddress })
   }
 
   // ─── Order Creation ────────────────────────────────────────────────

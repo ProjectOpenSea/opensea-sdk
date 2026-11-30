@@ -14,7 +14,8 @@ import { sdk } from "../utils/sdk"
 
 describe("SDK: misc", () => {
   test("Instance has public methods", () => {
-    expect(typeof sdk.wrapEth).toBe("function")
+    expect(typeof sdk.wrapNative).toBe("function")
+    expect(typeof sdk.unwrapNative).toBe("function")
   })
 
   test("Instance exposes API methods", () => {
@@ -48,14 +49,14 @@ describe("SDK: misc", () => {
     const expectedErrorMessage = `Specified accountAddress is not available through wallet or provider: ${accountAddress}`
 
     try {
-      await sdk.wrapEth({ amountInEth: "0.1", accountAddress })
+      await sdk.wrapNative({ amount: "0.1", accountAddress })
       throw new Error("should have thrown")
     } catch (e: any) {
       expect(e.message).toContain(expectedErrorMessage)
     }
 
     try {
-      await sdk.unwrapWeth({ amountInEth: "0.1", accountAddress })
+      await sdk.unwrapNative({ amount: "0.1", accountAddress })
       throw new Error("should have thrown")
     } catch (e: any) {
       expect(e.message).toContain(expectedErrorMessage)

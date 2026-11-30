@@ -249,7 +249,7 @@ describe("transfers and WETH wrapping that fail", () => {
     ).rejects.toBe(rejected)
   })
 
-  test("wrapEth rejects and emits TransactionFailed for a reverted receipt", async () => {
+  test("wrapNative rejects and emits TransactionFailed for a reverted receipt", async () => {
     silenceConsole()
     const { sdk, wallet } = sdkWithMinedReceipt(0)
     const events: string[] = []
@@ -259,23 +259,23 @@ describe("transfers and WETH wrapping that fail", () => {
     sdk.addListener(EventType.TransactionFailed, () => events.push("failed"))
 
     await expect(
-      sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address }),
+      sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address }),
     ).rejects.toThrow(/reverted/)
     expect(events).toEqual(["failed"])
   })
 
-  test("unwrapWeth rejects when the wallet refuses to send", async () => {
+  test("unwrapNative rejects when the wallet refuses to send", async () => {
     silenceConsole()
     const { sdk, wallet } = sdkWithMinedReceipt(1)
     const rejected = new Error("user rejected transaction")
     vi.mocked(wallet.sendTransaction).mockRejectedValueOnce(rejected)
 
     await expect(
-      sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address }),
+      sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address }),
     ).rejects.toBe(rejected)
   })
 
-  test("transfer, wrapEth and unwrapWeth still resolve when the transaction succeeds", async () => {
+  test("transfer, wrapNative and unwrapNative still resolve when the transaction succeeds", async () => {
     const { sdk, wallet } = sdkWithMinedReceipt(1)
     await expect(
       sdk.transfer({
@@ -289,11 +289,42 @@ describe("transfers and WETH wrapping that fail", () => {
       }),
     ).resolves.toBeUndefined()
     await expect(
-      sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address }),
+      sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address }),
     ).resolves.toBeUndefined()
     await expect(
-      sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address }),
+      sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address }),
     ).resolves.toBeUndefined()
     expect(wallet.sendTransaction).toHaveBeenCalledTimes(3)
+  })
+
+  test("deprecated wrapEth and unwrapWeth send the same transactions as wrapNative and unwrapNative", async () => {
+    const { sdk, wallet } = sdkWithMinedReceipt(1)
+    const send = vi.mocked(wallet.sendTransaction)
+    const sent = () => {
+      const tx = send.mock.calls.at(-1)?.[0]
+      return { to: tx?.to, data: tx?.data, value: tx?.value }
+    }
+
+    await sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address })
+    const wrapNative = sent()
+    await sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address })
+    expect(sent()).toEqual(wrapNative)
+    expect(wrapNative.value).toBe(ethers.parseEther("0.1"))
+
+    await sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address })
+    const unwrapNative = sent()
+    await sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address })
+    expect(sent()).toEqual(unwrapNative)
+  })
+
+  test("listeners on the deprecated WrapEth and UnwrapWeth events still fire", async () => {
+    const { sdk, wallet } = sdkWithMinedReceipt(1)
+    const events: string[] = []
+    sdk.addListener(EventType.WrapEth, () => events.push("WrapEth"))
+    sdk.addListener(EventType.UnwrapWeth, () => events.push("UnwrapWeth"))
+
+    await sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address })
+    await sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address })
+    expect(events).toEqual(["WrapEth", "UnwrapWeth"])
   })
 })

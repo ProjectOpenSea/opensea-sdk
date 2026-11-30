@@ -22,7 +22,7 @@ Every other variable is optional and defaults to the fixture:
 | `FIXTURE_TOKEN_ID_2` | `2` | Second item for bulk orders |
 | `LISTING_AMOUNT` | `0.00001` | Listing price in ETH (the buyer pays it) |
 | `OFFER_AMOUNT` | `0.0001` | Offer amount in WETH |
-| `ETH_TO_WRAP` | `0.00001` | ETH wrapped and unwrapped by `wrapEth.spec.ts` |
+| `ETH_TO_WRAP` | `0.00001` | Native token amount wrapped and unwrapped by `wrapNative.spec.ts` |
 | `CREATE_LISTING_CHAIN`, `CREATE_LISTING_CONTRACT_ADDRESS`, `CREATE_LISTING_TOKEN_ID` | fixture, token 1 | Item for post-only listing and offer specs |
 | `CREATE_LISTING_2_*`, `CREATE_LISTING_3_*` | fixture, token 2 | Second item for bulk orders and `validateOrderOnchain.spec.ts` |
 
@@ -96,7 +96,7 @@ Specs that sign, post orders, or send transactions need `WALLET_PRIV_KEY`, and s
 - `postOrder.spec.ts`: offers, listings, a collection offer cancelled offchain (the API refuses this for offers under 5 minutes old, which the spec accepts), and a trait offer. Trait offers need the collection's `trait_offers_enabled` flag, which only an OpenSea admin can set on the fixture (its 2e12 total supply fails the owner's self-serve eligibility check), so until then the trait-offer test skips. It never posts on a public collection, where a real holder could fill the offer.
 - `privateListing.spec.ts`: a private listing to the buyer, who fills it
 - `validateOrderOnchain.spec.ts`: listing and offer validated onchain, then cancelled
-- `wrapEth.spec.ts`: wraps and unwraps `ETH_TO_WRAP`
+- `wrapNative.spec.ts`: wraps and unwraps `ETH_TO_WRAP`
 
 These gate on `describe.skipIf(!hasWallet)` from `test/utils/setupIntegration.ts`. The integration config sets `fileParallelism: false`, because the wallet specs share two wallets and would otherwise race nonces and balance assertions.
 

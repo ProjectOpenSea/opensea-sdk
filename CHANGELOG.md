@@ -1,5 +1,11 @@
 # @opensea/sdk
 
+## 14.6.0
+
+### Minor Changes
+
+- 9dc01c5: Add `wrapNative` and `unwrapNative`, which wrap and unwrap the chain's native token (ETH to WETH, POL to WPOL, AVAX to WAVAX, and so on) and take `amount` instead of `amountInEth`. Add `EventType.WrapNative` and `EventType.UnwrapNative`. `wrapEth`, `unwrapWeth`, `EventType.WrapEth` and `EventType.UnwrapWeth` still work and are deprecated. The event string values are unchanged, so existing listeners keep firing.
+
 ## 14.5.1
 
 ### Patch Changes

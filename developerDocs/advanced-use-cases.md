@@ -366,11 +366,11 @@ function handleSDKEvents() {
     sdk.addListener(EventType.TransactionFailed, ({ transactionHash, event, error }) => {
       console.info('Transaction failed: ', { transactionHash, event, error })
     })
-    sdk.addListener(EventType.WrapEth, ({ accountAddress, amount }) => {
-      console.info('Wrap ETH: ', { accountAddress, amount })
+    sdk.addListener(EventType.WrapNative, ({ accountAddress, amount }) => {
+      console.info('Wrap native token: ', { accountAddress, amount })
     })
-    sdk.addListener(EventType.UnwrapWeth, ({ accountAddress, amount }) => {
-      console.info('Unwrap ETH: ', { accountAddress, amount })
+    sdk.addListener(EventType.UnwrapNative, ({ accountAddress, amount }) => {
+      console.info('Unwrap native token: ', { accountAddress, amount })
     })
     sdk.addListener(EventType.MatchOrders, ({ transactionHash, event }) => {
       console.info('Match orders: ', { transactionHash, event })

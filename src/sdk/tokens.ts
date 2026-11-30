@@ -11,24 +11,29 @@ export class TokensManager {
   constructor(private context: SDKContext) {}
 
   /**
-   * Wrap native asset into wrapped native asset (e.g. ETH into WETH, POL into WPOL).
-   * Wrapped native assets are needed for making offers.
+   * Wrap the chain's native token into its wrapped ERC-20 (for example ETH into
+   * WETH on Ethereum and Base, POL into WPOL on Polygon, AVAX into WAVAX on Avalanche).
+   * Emits the `WrapNative` event when the transaction is prompted.
    * @param options
-   * @param options.amountInEth Amount of native asset to wrap
-   * @param options.accountAddress Address of the user's wallet containing the native asset
+   * @param options.amount Amount of the native token to wrap, in decimal units (for example "0.1")
+   * @param options.accountAddress Address of the wallet holding the native token
+   * @throws On chains without a wrapped native token (Arc, Stable), and when the transaction is denied or reverts
    */
-  async wrapEth({
-    amountInEth,
+  async wrapNative({
+    amount,
     accountAddress,
   }: {
-    amountInEth: Amount
+    amount: Amount
     accountAddress: string
   }) {
     await this.context.requireAccountIsAvailable(accountAddress)
 
-    const value = parseEther(amountInEth.toString())
+    const value = parseEther(amount.toString())
 
-    this.context.dispatch(EventType.WrapEth, { accountAddress, amount: value })
+    this.context.dispatch(EventType.WrapNative, {
+      accountAddress,
+      amount: value,
+    })
 
     try {
       const transaction = await this.context.contractCaller.writeContract({
@@ -40,8 +45,8 @@ export class TokensManager {
       })
       await this.context.confirmTransaction(
         transaction.hash,
-        EventType.WrapEth,
-        "Wrapping native asset",
+        EventType.WrapNative,
+        "Wrapping native token",
       )
     } catch (error) {
       console.error(error)
@@ -54,36 +59,41 @@ export class TokensManager {
   }
 
   /**
-   * Unwrap wrapped native asset into native asset (e.g. WETH into ETH, WPOL into POL).
-   * Emits the `UnwrapWeth` event when the transaction is prompted.
+   * Unwrap the chain's wrapped native ERC-20 back into the native token (for
+   * example WETH into ETH, WPOL into POL, WAVAX into AVAX).
+   * Emits the `UnwrapNative` event when the transaction is prompted.
    * @param options
-   * @param options.amountInEth How much wrapped native asset to unwrap
-   * @param options.accountAddress Address of the user's wallet containing the wrapped native asset
+   * @param options.amount Amount of the wrapped native token to unwrap, in decimal units (for example "0.1")
+   * @param options.accountAddress Address of the wallet holding the wrapped native token
+   * @throws On chains without a wrapped native token (Arc, Stable), and when the transaction is denied or reverts
    */
-  async unwrapWeth({
-    amountInEth,
+  async unwrapNative({
+    amount,
     accountAddress,
   }: {
-    amountInEth: Amount
+    amount: Amount
     accountAddress: string
   }) {
     await this.context.requireAccountIsAvailable(accountAddress)
 
-    const amount = parseEther(amountInEth.toString())
+    const value = parseEther(amount.toString())
 
-    this.context.dispatch(EventType.UnwrapWeth, { accountAddress, amount })
+    this.context.dispatch(EventType.UnwrapNative, {
+      accountAddress,
+      amount: value,
+    })
 
     try {
       const transaction = await this.context.contractCaller.writeContract({
         address: getNativeWrapTokenAddress(this.context.chain),
         abi: WETH_WITHDRAW_ABI,
         functionName: "withdraw",
-        args: [amount],
+        args: [value],
       })
       await this.context.confirmTransaction(
         transaction.hash,
-        EventType.UnwrapWeth,
-        "Unwrapping wrapped native asset",
+        EventType.UnwrapNative,
+        "Unwrapping wrapped native token",
       )
     } catch (error) {
       console.error(error)

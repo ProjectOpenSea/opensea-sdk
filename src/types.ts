@@ -47,11 +47,21 @@ export enum EventType {
    */
   TransactionFailed = "TransactionFailed",
   /**
-   * Emitted when the {@link OpenSeaSDK.wrapEth} method is called.
+   * Emitted when the {@link OpenSeaSDK.wrapNative} method is called.
+   * The string value stays "WrapEth" so listeners registered under the old name keep firing.
+   */
+  WrapNative = "WrapEth",
+  /**
+   * Emitted when the {@link OpenSeaSDK.unwrapNative} method is called.
+   * The string value stays "UnwrapWeth" so listeners registered under the old name keep firing.
+   */
+  UnwrapNative = "UnwrapWeth",
+  /**
+   * @deprecated Use {@link EventType.WrapNative}. Same event, same string value.
    */
   WrapEth = "WrapEth",
   /**
-   * Emitted when the {@link OpenSeaSDK.unwrapWeth} method is called.
+   * @deprecated Use {@link EventType.UnwrapNative}. Same event, same string value.
    */
   UnwrapWeth = "UnwrapWeth",
   /**

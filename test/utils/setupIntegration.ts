@@ -86,7 +86,7 @@ export const LISTING_AMOUNT = cappedAmount(
   process.env.LISTING_AMOUNT,
   "0.00001",
 )
-/** ETH to wrap and unwrap in wrapEth.spec.ts. */
+/** Native token amount to wrap and unwrap in wrapNative.spec.ts. */
 export const ETH_TO_WRAP = cappedAmount(
   "ETH_TO_WRAP",
   process.env.ETH_TO_WRAP,
