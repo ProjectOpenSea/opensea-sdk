@@ -1386,7 +1386,7 @@ const quote = await openseaSDK.api.tokens.getSwapQuote({
   toAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", // USDC
   quantity: "1000000000000000000", // 1 WETH in wei
   address: "0x...", // Wallet executing the swap
-  slippage: 0.05, // Optional: slippage tolerance (0.0 to 0.5)
+  slippageBps: 50, // Optional: slippage tolerance in basis points (50 = 0.5%)
 });
 ```
 
@@ -1400,7 +1400,8 @@ const quote = await openseaSDK.api.tokens.getSwapQuote({
 | `toAddress`   | string | Yes      | Contract address of the token to swap to          |
 | `quantity`    | string | Yes      | Amount to swap in the token's smallest unit (wei) |
 | `address`     | string | Yes      | Wallet address executing the swap                 |
-| `slippage`    | number | No       | Slippage tolerance, 0.0 to 0.5 (default 0.01)     |
+| `slippageBps` | number | No       | Slippage tolerance in basis points, 0 to 5000 (default 1) |
+| `slippage`    | number | No       | Deprecated: use `slippageBps`. Percentage points, 0 to 0.5 (0.15 = 0.15%) |
 | `recipient`   | string | No       | Recipient address (defaults to sender)            |
 
 Set `fromChain` and `toChain` to different chains for cross-chain swaps.

@@ -22,6 +22,7 @@ jobs:
       # Every tsconfig sets skipLibCheck, so an error inside a shipped .d.ts only
       # shows up for a consumer who turns it off. This is that consumer.
       - run: node scripts/check-consumer-declarations.mjs
+      - run: node scripts/check-consumer-imports.mjs
       - run: npm test
         env:
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}

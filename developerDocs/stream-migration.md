@@ -174,10 +174,11 @@ client.onEvents(
 );
 ```
 
-### Node 22 is the minimum
+### Node 22.12.0 is the minimum
 
-`@opensea/sdk` requires Node 22 or newer. Node 20 reached end of life in April
-2026 and has no global `WebSocket`.
+`@opensea/sdk` requires Node 22.12.0 or newer. Node 20 reached end of life in
+April 2026 and has no global `WebSocket`, and Node 22.12.0 enabled unflagged
+`require()` of ESM dependencies.
 
 ### The `phoenix` dependency is gone
 

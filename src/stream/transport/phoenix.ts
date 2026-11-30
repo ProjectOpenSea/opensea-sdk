@@ -886,7 +886,15 @@ export class PhoenixChannelsTransport implements StreamTransport {
 
   private emitError(error: unknown): void {
     for (const handler of this.errorHandlers) {
-      handler(error)
+      try {
+        handler(error)
+      } catch (handlerError) {
+        // Reporting this through `emitError` would recurse, and letting it
+        // escape would skip the remaining handlers and whatever the caller does
+        // next: the sibling subscribers in `dispatch`, or the rejoin after a
+        // `phx_error`.
+        this.log(`onError handler threw: ${String(handlerError)}`)
+      }
     }
   }
 

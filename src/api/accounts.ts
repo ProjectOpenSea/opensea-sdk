@@ -1,8 +1,10 @@
+import type { OperationResponse } from "@opensea/api-types"
 import type { Chain, OpenSeaAccount, OpenSeaPaymentToken } from "../types"
 import {
   getAccountPath,
   getAccountTokensPath,
   getAgentProfileRelationshipsPath,
+  getNftPositionsPath,
   getPaymentTokenPath,
   getPortfolioHistoryPath,
   getPortfolioStatsPath,
@@ -23,6 +25,8 @@ import type {
   GetAccountArgs,
   GetAccountTokensArgs,
   GetAccountTokensResponse,
+  GetNftPositionsArgs,
+  GetNftPositionsResponse,
   PortfolioArgs,
   PortfolioHistoryResponse,
   PortfolioStatsResponse,
@@ -119,6 +123,21 @@ export class AccountsAPI {
       getResolveAccountPath(identifier),
     )
     return response
+  }
+
+  /**
+   * Read public NFT position history for a wallet using a wallet identity
+   * token and API key. The server filters and sorts within its most recent
+   * 1,000 episodes for the requested state.
+   */
+  async getNftPositions(
+    address: string,
+    args?: GetNftPositionsArgs,
+  ): Promise<GetNftPositionsResponse> {
+    return this.fetcher.get<OperationResponse<"get_nft_positions">>(
+      getNftPositionsPath(address),
+      args,
+    )
   }
 
   /**

@@ -19,7 +19,7 @@ TypeScript SDK for [OpenSea](https://opensea.io). Read and filter the orderbook,
 npm install @opensea/sdk
 ```
 
-Requires Node.js 22 or newer. `ethers` ships as a dependency; install `viem` too if you use the viem entry point.
+Requires Node.js 22.12.0 or newer. `ethers` ships as a dependency; install `viem` too if you use the viem entry point.
 
 ## Get an API key
 
@@ -110,6 +110,10 @@ the namespaced method of the same name, except four that were renamed; see the
 
 Existing methods accept opt-in data without changing their defaults. `api.collections.getCollectionStats(slug, { volumeTimeframe: "seven_days" })` adds volume history; `api.collections.getCollectionOfferAggregates(slug, { includeDepth: true })` adds capped two-sided depth. `api.nfts.getNFTsByGroup(group, { includeCatalog: true })` requests optional catalog identities. The response omits them before unrestricted public launch or when no identity is available; this option does not bypass lab gating. `api.accounts.getAccount(address, { include: ["wallets"] })` expands public registered wallets.
 
+Use `api.tokens.getTraderLeaderboard({ timeframe: "seven_days", limit: 20 })` for public rankings based on OpenSea token trades. Feed the response's `next` value back as `cursor`, even if the page is short or empty.
+
+Use `api.accounts.getNftPositions(address, { state: "OPEN", limit: 10 })` with an API key and a wallet identity token configured on the client. This reads public history for the requested wallet in verified collections. Money values are decimal strings when available. `limit` caps returned rows, and filters and sorts apply within the most recent 1,000 episodes for the requested state.
+
 Volume history is oldest first. Each bucket has a numeric Unix-seconds `time`, decimal-string `usd`, and `native` currency amount. Missing buckets are omitted, and the current bucket can be incomplete.
 
 `api.nfts.getNFTsByCollection` keeps its first five positional arguments and accepts listing, price, rarity, numeric-trait and ordering filters as a sixth argument. See [the collection NFT parameters](developerDocs/api-reference.md#get-nfts-by-collection). Keep filters and ordering unchanged across cursor pages.
@@ -119,6 +123,15 @@ Volume history is oldest first. Each bucket has a numeric Unix-seconds `time`, d
 `api.tokens.getSwapQuote` accepts `singleTransactionOnly` and `transactionFormat`.
 `api.tokens.executeSwap` accepts both options and prepares transaction data for external signing
 and submission.
+
+For self-funded Solana v0 swaps, both methods also accept `computeUnitLimit`,
+`computeUnitPriceMicroLamports`, and `jitoTipLamports`. Use decimal integer strings for compute
+prices and tips. A price of `"0"` disables the priority fee. A tip of `"0"` requests a
+route that can run without a canonical tip or bundle. For a positive tip, submit the
+signed transaction through a Jito bundle and omit `singleTransactionOnly`.
+For one-to-one, same-chain Solana swaps, set `swapProvider: "jupiter"` to require the Jupiter router.
+Jupiter still selects its downstream venues and programs. If Jupiter cannot build the route, the
+API returns an error.
 
 The SDK returns camelCase response fields. `quote.routes` exposes `fromQuantity`, `toQuantity`,
 and nullable `minToQuantity` as raw token-unit strings. The provider reports the minimum when available.

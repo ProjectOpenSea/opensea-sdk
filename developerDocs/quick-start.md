@@ -11,7 +11,7 @@ For every method's parameters and return types, see the [API reference](api-refe
 
 # Installation
 
-The SDK requires Node.js 22 or higher (`nvm use 22` if you use nvm). Install it:
+The SDK requires Node.js 22.12.0 or higher (`nvm use 22` if you use nvm). Install it:
 
 ```bash
 npm install --save @opensea/sdk

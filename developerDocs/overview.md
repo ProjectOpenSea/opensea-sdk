@@ -25,7 +25,7 @@ v10 exports these core types: `Amount` (`string | number | bigint`), `OpenSeaSig
 
 ## Requirements
 
-- Node.js 22 or higher
+- Node.js 22.12.0 or higher
 - An OpenSea API key. Request one instantly with `curl -s -X POST https://api.opensea.io/api/v2/auth/keys | jq -r '.api_key'`, or create one at [opensea.io/settings/developer](https://opensea.io/settings/developer).
 - ethers.js (`JsonRpcProvider` / `Wallet`) or viem (`publicClient` / `walletClient`)
 

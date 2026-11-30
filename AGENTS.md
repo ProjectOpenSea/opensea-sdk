@@ -36,6 +36,6 @@ pnpm run lint
 ## Conventions
 
 - CommonJS (`"type": "commonjs"`) for broad consumer support.
-- Node 22+ is the floor. The stream client relies on a global `WebSocket`.
+- Node 22.12.0+ is the floor (unflagged `require(esm)` for `@noble/hashes`, plus global `WebSocket` for the stream client).
 - `viem` is an optional peer dependency; main entry uses ethers.
 - Prefer `string` for decimal `Amount` values.

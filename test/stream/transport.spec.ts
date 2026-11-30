@@ -1336,6 +1336,59 @@ describe("frame handling", () => {
     transport.disconnect()
   })
 
+  test("a throwing onError handler does not block the rejoin after phx_error", async () => {
+    vi.useFakeTimers()
+    const transport = makeTransport({ reconnectAfterMs: () => 20 })
+    const laterHandler = vi.fn()
+    transport.onError(() => {
+      throw new Error("observer failed")
+    })
+    transport.onError(laterHandler)
+    transport.connect()
+    await flushMicrotasks()
+
+    transport.subscribe("collection:c1")
+    expect(() =>
+      server.send(
+        encode({ topic: "collection:c1", event: "phx_error", payload: {} }),
+      ),
+    ).not.toThrow()
+    vi.advanceTimersByTime(20)
+
+    expect(server.framesOfType("phx_join")).toHaveLength(2)
+    expect(laterHandler).toHaveBeenCalledWith(expect.any(Error))
+    transport.disconnect()
+  })
+
+  test("a throwing onError handler does not skip sibling subscribers", async () => {
+    const transport = makeTransport()
+    transport.onError(() => {
+      throw new Error("observer failed")
+    })
+    transport.connect()
+    await flushMicrotasks()
+
+    const sibling = vi.fn()
+    const subscription = transport.subscribe("collection:c1")
+    subscription.on(EventType.ITEM_SOLD, () => {
+      throw new Error("first subscriber failed")
+    })
+    subscription.on(EventType.ITEM_SOLD, sibling)
+
+    expect(() =>
+      server.send(
+        encode({
+          topic: "collection:c1",
+          event: EventType.ITEM_SOLD,
+          payload: { sold: true },
+        }),
+      ),
+    ).not.toThrow()
+
+    expect(sibling).toHaveBeenCalledExactlyOnceWith({ sold: true })
+    transport.disconnect()
+  })
+
   test("reports a channel error frame", async () => {
     const transport = makeTransport()
     const onError = vi.fn()

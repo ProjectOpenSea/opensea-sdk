@@ -235,6 +235,10 @@ export const getTopTokensPath = () => {
   return `${API_V2_PREFIX}/tokens/top`
 }
 
+export const getTraderLeaderboardPath = () => {
+  return `${API_V2_PREFIX}/traders`
+}
+
 export const getSwapQuotePath = () => {
   return `${API_V2_PREFIX}/swap/quote`
 }
@@ -253,6 +257,10 @@ export const getChainsPath = () => {
 
 export const getAccountTokensPath = (address: string) => {
   return `${API_V2_PREFIX}/account/${segment(address)}/tokens`
+}
+
+export const getNftPositionsPath = (address: string) => {
+  return `${API_V2_PREFIX}/account/${segment(address)}/nft_positions`
 }
 
 export const getValidateMetadataPath = (

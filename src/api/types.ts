@@ -53,6 +53,7 @@ import type {
   NftResponse,
   OffersResponse,
   OperationQueryParams,
+  OperationResponse,
   paths,
   RegisteredToolResponse,
   SignalResponse,
@@ -1826,3 +1827,17 @@ export type CollectionOfferAggregatesArgs = PaginatedAnalyticsArgs &
   >
 /** Public account expansion; private registered wallets remain excluded. */
 export type GetAccountArgs = OperationQueryParams<"get_account">
+
+export type GetTraderLeaderboardArgs = Camelize<
+  OperationQueryParams<"get_trader_leaderboard">
+>
+export type GetTraderLeaderboardResponse = Camelize<
+  OperationResponse<"get_trader_leaderboard">
+>
+
+export type GetNftPositionsArgs = Camelize<
+  OperationQueryParams<"get_nft_positions">
+>
+export type GetNftPositionsResponse = Camelize<
+  OperationResponse<"get_nft_positions">
+>

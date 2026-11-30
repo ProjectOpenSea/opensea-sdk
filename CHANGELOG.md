@@ -1,5 +1,23 @@
 # @opensea/sdk
 
+## 14.5.0
+
+### Minor Changes
+
+- 351f2f5: Add read methods and CLI commands for public OpenSea token trader rankings and wallet-authenticated NFT position history.
+- 5175d71: Expose compute budget and Jito tip controls for unsigned Solana swap quotes and transaction preparation. Add the option to require Jupiter for a one-to-one, same-chain Solana swap.
+
+### Patch Changes
+
+- 3b83c1d: Add `--slippage-bps` to `opensea swaps quote` and `opensea swaps execute`, plus `slippageBps` to the CLI SDK's swap methods, for slippage tolerance in basis points (0 to 5000, 50 = 0.5%). `--slippage` and `slippage` are deprecated: they take percentage points (0.15 = 0.15%). Saved quote summaries show slippage in basis points. The OpenSea SDK docs show `slippageBps` for `getSwapQuote`.
+- 5e8f09c: Raise `engines.node` from `>=22.0.0` to `>=22.12.0` to match the unflagged `require(esm)` support needed to load `@noble/hashes` from the CommonJS entry point, align the Node.js requirement in documentation, and add a consumer CJS/ESM import check run at Node 22.12.0 in CI.
+- 46d2c20: Reject transactions that are mined but revert instead of reporting them as confirmed. Both wallet adapters' `waitForTransaction` now throw on a reverted receipt, so `fulfillOrder`, cancels, transfers, approvals and WETH wrapping emit `TransactionFailed` and reject. The viem adapter's `sendTransaction().wait()` and `writeContract().wait()` also throw on a reverted receipt, matching ethers. A stream `onError` handler that throws no longer skips sibling subscribers or the channel rejoin after `phx_error`.
+- Updated dependencies [5175d71]
+- Updated dependencies [c035470]
+- Updated dependencies [69e833d]
+- Updated dependencies [9b905ae]
+  - @opensea/api-types@0.20.3
+
 ## 14.4.0
 
 ### Minor Changes

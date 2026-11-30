@@ -13,7 +13,7 @@ Open a [GitHub issue](https://github.com/ProjectOpenSea/opensea-sdk/issues) for 
 
 ## Setup
 
-You need Node.js 22 or higher. Install dependencies (TypeScript is a dev dependency):
+You need Node.js 22.12.0 or higher. Install dependencies (TypeScript is a dev dependency):
 
 ```bash
 npm install

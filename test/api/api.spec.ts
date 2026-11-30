@@ -55,7 +55,7 @@ describe("API", () => {
                 serialized_transaction: "unsigned-base64",
                 blockhash: "blockhash",
                 last_valid_block_height: 123,
-                requires_jito_bundle: true,
+                requires_jito_bundle: false,
                 marketplace_fee_transfer: {
                   raw_amount: "9007199254740993",
                   recipient: "recipient",
@@ -77,11 +77,19 @@ describe("API", () => {
       address: "wallet",
       singleTransactionOnly: true,
       transactionFormat: "serialized",
+      computeUnitLimit: 400000,
+      computeUnitPriceMicroLamports: "9007199254740993",
+      jitoTipLamports: "0",
+      swapProvider: "jupiter",
     })
     const url = new URL(fetchStub.mock.calls[0][0])
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       single_transaction_only: "true",
       transaction_format: "serialized",
+      compute_unit_limit: "400000",
+      compute_unit_price_micro_lamports: "9007199254740993",
+      jito_tip_lamports: "0",
+      swap_provider: "jupiter",
     })
     expect(result.quote.routes[0]).toMatchObject({
       toQuantity: "9007199254740993",
@@ -91,12 +99,49 @@ describe("API", () => {
       serializedTransaction: "unsigned-base64",
       blockhash: "blockhash",
       lastValidBlockHeight: 123,
-      requiresJitoBundle: true,
+      requiresJitoBundle: false,
       marketplaceFeeTransfer: {
         rawAmount: "9007199254740993",
         recipient: "recipient",
       },
     })
+  })
+
+  test("prepares unsigned Solana swap transactions with exact control values", async () => {
+    vi.useRealTimers()
+    fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          quote: {},
+          transactions: [{ svm: { requires_jito_bundle: true } }],
+        }),
+        { status: 200 },
+      ),
+    )
+    const localApi = new OpenSeaAPI({ apiKey: "key" })
+
+    const response = await localApi.tokens.executeSwap({
+      fromAssets: [{ chain: "solana", contract: "native", amount: "1000" }],
+      toAssets: [{ chain: "solana", contract: "mint", amount: "0" }],
+      address: "wallet",
+      computeUnitLimit: 400000,
+      computeUnitPriceMicroLamports: "0",
+      jitoTipLamports: "10000",
+      swapProvider: "jupiter",
+      transactionFormat: "serialized",
+    })
+
+    const [url, init] = fetchStub.mock.calls[0]
+    expect(url).toBe("https://api.opensea.io/api/v2/swap/execute")
+    expect(init?.method).toBe("POST")
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      compute_unit_limit: 400000,
+      compute_unit_price_micro_lamports: "0",
+      jito_tip_lamports: "10000",
+      swap_provider: "jupiter",
+      transaction_format: "serialized",
+    })
+    expect(response.transactions[0].svm?.requiresJitoBundle).toBe(true)
   })
 
   test("API has correct base url", () => {

@@ -91,7 +91,12 @@ function createEthersProvider(
 
   return {
     async waitForTransaction(hash: string) {
-      await provider.waitForTransaction(hash)
+      // Resolves with a status 0 receipt, rather than throwing, when the
+      // transaction was mined but reverted.
+      const receipt = await provider.waitForTransaction(hash)
+      if (receipt?.status === 0) {
+        throw new Error(`Transaction ${hash} reverted onchain`)
+      }
     },
   }
 }

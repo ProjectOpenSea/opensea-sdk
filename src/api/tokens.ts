@@ -1,3 +1,4 @@
+import type { OperationResponse } from "@opensea/api-types"
 import type { Chain } from "../types"
 import {
   getAccountTokenActivityPath,
@@ -14,6 +15,7 @@ import {
   getTokenPath,
   getTokenPriceHistoryPath,
   getTopTokensPath,
+  getTraderLeaderboardPath,
   getTrendingTokensPath,
 } from "./apiPaths"
 import type { Fetcher } from "./fetcher"
@@ -29,6 +31,8 @@ import type {
   GetTokenResponse,
   GetTokensArgs,
   GetTopTokensResponse,
+  GetTraderLeaderboardArgs,
+  GetTraderLeaderboardResponse,
   GetTrendingTokensResponse,
   OhlcvResponse,
   PriceHistoryResponse,
@@ -74,6 +78,19 @@ export class TokensAPI {
       args,
     )
     return response
+  }
+
+  /**
+   * Rank public accounts by OpenSea-only token P&L. A short or empty page
+   * can still have a next cursor when profiles are no longer public.
+   */
+  async getTraderLeaderboard(
+    args?: GetTraderLeaderboardArgs,
+  ): Promise<GetTraderLeaderboardResponse> {
+    return this.fetcher.get<OperationResponse<"get_trader_leaderboard">>(
+      getTraderLeaderboardPath(),
+      args,
+    )
   }
 
   /**
