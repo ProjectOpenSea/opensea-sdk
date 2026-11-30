@@ -3,7 +3,12 @@
   "compilerOptions": {
     "rootDir": ".",
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    "paths": {
+      "@opensea/sdk": ["./src/index.ts"],
+      "@opensea/sdk/stream": ["./src/stream/index.ts"],
+      "@opensea/sdk/viem": ["./src/viem.ts"]
+    }
   },
-  "include": ["./src/**/*", "test"]
+  "include": ["./src/**/*", "test", "examples"]
 }

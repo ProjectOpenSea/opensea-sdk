@@ -212,6 +212,7 @@ export class AssetsManager {
         error,
         accountAddress: fromAddress,
       })
+      throw error
     }
   }
 

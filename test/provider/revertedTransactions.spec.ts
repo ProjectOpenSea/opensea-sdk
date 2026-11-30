@@ -5,7 +5,7 @@ import {
   createViemContractCaller,
   createViemWallet,
 } from "../../src/provider/viem-adapter"
-import { Chain, EventType } from "../../src/types"
+import { Chain, EventType, TokenStandard } from "../../src/types"
 
 const SEAPORT = "0x0000000000000068F116a894984e2DB1123eB395"
 const TX_HASH = `0x${"ab".repeat(32)}`
@@ -196,5 +196,104 @@ describe("viem transaction responses that are mined but revert", () => {
   test("contractCaller.writeContract().wait() resolves for a successful receipt", async () => {
     const tx = await writtenContract("success")
     await expect(tx.wait()).resolves.toBeUndefined()
+  })
+})
+
+describe("transfers and WETH wrapping that fail", () => {
+  const ERC721 = "0x88d381e3c65221abea498c69e990d1deb7bd3863"
+  const RECIPIENT = "0x0000000000000000000000000000000000000002"
+
+  function silenceConsole() {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+  }
+
+  test("transfer rejects and emits TransactionFailed for a reverted receipt", async () => {
+    silenceConsole()
+    const { sdk, wallet } = sdkWithMinedReceipt(0)
+    const events: string[] = []
+    sdk.addListener(EventType.TransactionConfirmed, () =>
+      events.push("confirmed"),
+    )
+    sdk.addListener(EventType.TransactionFailed, () => events.push("failed"))
+
+    await expect(
+      sdk.transfer({
+        asset: {
+          tokenAddress: ERC721,
+          tokenId: "1",
+          tokenStandard: TokenStandard.ERC721,
+        },
+        fromAddress: wallet.address,
+        toAddress: RECIPIENT,
+      }),
+    ).rejects.toThrow(/reverted/)
+    expect(events).toEqual(["failed"])
+  })
+
+  test("transfer rejects when the wallet refuses to send", async () => {
+    silenceConsole()
+    const { sdk, wallet } = sdkWithMinedReceipt(1)
+    const rejected = new Error("user rejected transaction")
+    vi.mocked(wallet.sendTransaction).mockRejectedValueOnce(rejected)
+
+    await expect(
+      sdk.transfer({
+        asset: {
+          tokenAddress: ERC721,
+          tokenId: "1",
+          tokenStandard: TokenStandard.ERC721,
+        },
+        fromAddress: wallet.address,
+        toAddress: RECIPIENT,
+      }),
+    ).rejects.toBe(rejected)
+  })
+
+  test("wrapEth rejects and emits TransactionFailed for a reverted receipt", async () => {
+    silenceConsole()
+    const { sdk, wallet } = sdkWithMinedReceipt(0)
+    const events: string[] = []
+    sdk.addListener(EventType.TransactionConfirmed, () =>
+      events.push("confirmed"),
+    )
+    sdk.addListener(EventType.TransactionFailed, () => events.push("failed"))
+
+    await expect(
+      sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address }),
+    ).rejects.toThrow(/reverted/)
+    expect(events).toEqual(["failed"])
+  })
+
+  test("unwrapWeth rejects when the wallet refuses to send", async () => {
+    silenceConsole()
+    const { sdk, wallet } = sdkWithMinedReceipt(1)
+    const rejected = new Error("user rejected transaction")
+    vi.mocked(wallet.sendTransaction).mockRejectedValueOnce(rejected)
+
+    await expect(
+      sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address }),
+    ).rejects.toBe(rejected)
+  })
+
+  test("transfer, wrapEth and unwrapWeth still resolve when the transaction succeeds", async () => {
+    const { sdk, wallet } = sdkWithMinedReceipt(1)
+    await expect(
+      sdk.transfer({
+        asset: {
+          tokenAddress: ERC721,
+          tokenId: "1",
+          tokenStandard: TokenStandard.ERC721,
+        },
+        fromAddress: wallet.address,
+        toAddress: RECIPIENT,
+      }),
+    ).resolves.toBeUndefined()
+    await expect(
+      sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address }),
+    ).resolves.toBeUndefined()
+    await expect(
+      sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address }),
+    ).resolves.toBeUndefined()
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(3)
   })
 })

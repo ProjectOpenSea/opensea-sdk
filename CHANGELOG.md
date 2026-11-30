@@ -1,5 +1,15 @@
 # @opensea/sdk
 
+## 14.5.1
+
+### Patch Changes
+
+- f45c5bb: Move README code examples into `examples/` files that the package type-check covers, so a renamed method or parameter fails CI instead of leaving a stale README. The type-check found three README examples that did not compile against the current API, now fixed: the CLI client's `apiKey` from an unchecked env var, `toCloudflareHandler` taking the handler config rather than a built handler, and `signX402Payment` taking `signer` rather than `account`.
+- 9606355: `transfer`, `wrapEth` and `unwrapWeth` now reject when their transaction fails, after dispatching `TransactionDenied`, instead of logging the error and resolving. That covers a wallet that refuses to send, a failed send or gas estimate, and a transaction that is mined but reverts. `bulkTransfer`, `batchApproveAssets`, `fulfillOrder` and the cancel methods already rejected.
+- 3c54cd0: Depend on `@opensea/seaport-js` 5.0.0 instead of 4.x. Seaport 1.6 revert errors such as `InsufficientNativeTokensSupplied` now decode by name, and the installed seaport-js package drops from 11.8 MB to 1.0 MB. The SDK's public API is unchanged.
+- Updated dependencies [f45c5bb]
+  - @opensea/api-types@0.20.4
+
 ## 14.5.0
 
 ### Minor Changes
