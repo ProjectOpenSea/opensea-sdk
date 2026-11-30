@@ -49,6 +49,7 @@ export class TokensManager {
         error,
         accountAddress,
       })
+      throw error
     }
   }
 
@@ -90,6 +91,7 @@ export class TokensManager {
         error,
         accountAddress,
       })
+      throw error
     }
   }
 }
