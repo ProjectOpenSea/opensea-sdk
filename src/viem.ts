@@ -17,11 +17,9 @@
  * ```
  */
 
-// seaport-js has a hard dependency on ethers, so importing it pulls ethers
-// into the bundle. This is a known tradeoff; see the FAQ.
 import { Seaport } from "@opensea/seaport-js"
+import type { Address, Hex } from "viem"
 import { OpenSeaAPI } from "./api/api"
-import { createSeaportBridge } from "./provider/seaport-bridge"
 import {
   createViemContractCaller,
   createViemWallet,
@@ -31,6 +29,7 @@ import { BaseOpenSeaSDK } from "./sdk/base"
 import { Chain, type OpenSeaAPIConfig } from "./types"
 import { checksumAddress } from "./utils/address"
 import {
+  getChainId,
   getDefaultConduit,
   getDefaultPaymentTokenDecimals,
   getSeaportAddress,
@@ -53,6 +52,15 @@ export type {
 } from "./provider/types"
 export * from "./types"
 export * from "./utils"
+
+/** The chain's EVM chain id, or undefined for a chain without one (Solana). */
+const evmChainId = (chain: Chain): number | undefined => {
+  try {
+    return Number(getChainId(chain))
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * OpenSea SDK for use with viem.
@@ -79,24 +87,24 @@ export class OpenSeaSDK extends BaseOpenSeaSDK {
     const api = new OpenSeaAPI(apiConfig)
     const resolvedLogger = logger ?? ((arg: string) => arg)
 
-    const wallet = createViemWallet(viemClients)
-    const contractCaller = createViemContractCaller(viemClients)
-
-    // Create ethers-compatible signer/provider for seaport-js
-    const seaportSignerOrProvider = createSeaportBridge(
-      viemClients,
-      resolvedLogger,
-    )
+    const adapterOptions = {
+      chainId: evmChainId(chain),
+      logger: resolvedLogger,
+    }
+    const wallet = createViemWallet(viemClients, adapterOptions)
+    const contractCaller = createViemContractCaller(viemClients, adapterOptions)
 
     const defaultConduit = getDefaultConduit(chain)
     const seaportAddress = getSeaportAddress(chain)
-    const seaport = new Seaport(seaportSignerOrProvider, {
+    // seaport-js is viem-native, so the caller's clients go to it as they are,
+    // whatever their transport.
+    const seaport = new Seaport({
+      publicClient: viemClients.publicClient,
+      walletClient: viemClients.walletClient,
+      seaportAddress: seaportAddress as Address,
+      defaultConduitKey: defaultConduit.key as Hex,
       conduitKeyToConduit: {
-        [defaultConduit.key]: defaultConduit.address,
-      },
-      overrides: {
-        defaultConduitKey: defaultConduit.key,
-        contractAddress: seaportAddress,
+        [defaultConduit.key]: defaultConduit.address as Address,
       },
     })
 
@@ -108,15 +116,20 @@ export class OpenSeaSDK extends BaseOpenSeaSDK {
       chain,
       logger: resolvedLogger,
       getAvailableAccounts: async () => {
-        if ("signer" in wallet) {
-          try {
-            const address = await wallet.signer.getAddress()
-            return [checksumAddress(address)]
-          } catch {
-            return []
-          }
+        const { walletClient } = viemClients
+        if (!walletClient) {
+          return []
         }
-        return []
+        try {
+          // A wallet client without a hoisted account acts for any address
+          // the wallet exposes.
+          const addresses = walletClient.account
+            ? [walletClient.account.address]
+            : await walletClient.getAddresses()
+          return addresses.map(address => checksumAddress(address))
+        } catch {
+          return []
+        }
       },
       cachedPaymentTokenDecimals: getDefaultPaymentTokenDecimals(chain),
     })

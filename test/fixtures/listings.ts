@@ -1,4 +1,4 @@
-import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js/lib/constants"
+import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
 import { type Listing, OrderStatus } from "../../src/api/types"
 import { OrderType } from "../../src/orders/types"
 import { mockOrderComponents } from "./orders"

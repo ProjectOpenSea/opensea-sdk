@@ -1,4 +1,4 @@
-import { ZeroAddress, ZeroHash } from "ethers"
+import { zeroAddress, zeroHash } from "viem"
 import { describe, expect, test } from "vitest"
 import {
   getErc20Payment,
@@ -32,7 +32,7 @@ function erc20Item(token: string, amount: string, recipient = SELLER) {
 function nativeItem(amount: string, recipient = SELLER) {
   return {
     itemType: 0,
-    token: ZeroAddress,
+    token: zeroAddress,
     identifierOrCriteria: "0",
     startAmount: amount,
     endAmount: amount,
@@ -261,7 +261,7 @@ describe("getErc20Payment: basic orders", () => {
       getErc20Payment(
         basicOrderInput({
           basicOrderType: type,
-          considerationToken: ZeroAddress,
+          considerationToken: zeroAddress,
         }),
       ),
     ).toBe(null)
@@ -338,8 +338,8 @@ describe("getFulfillerConduitKey", () => {
 
 describe("isZeroConduitKey", () => {
   test("treats bytes32(0) and a missing key as no conduit", () => {
-    expect(isZeroConduitKey(ZeroHash)).toBe(true)
-    expect(isZeroConduitKey(ZeroHash.toUpperCase().replace("0X", "0x"))).toBe(
+    expect(isZeroConduitKey(zeroHash)).toBe(true)
+    expect(isZeroConduitKey(zeroHash.toUpperCase().replace("0X", "0x"))).toBe(
       true,
     )
     expect(isZeroConduitKey(null)).toBe(true)

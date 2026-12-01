@@ -42,6 +42,7 @@ export class TokensManager {
         functionName: "deposit",
         args: [],
         value,
+        from: accountAddress,
       })
       await this.context.confirmTransaction(
         transaction.hash,
@@ -89,6 +90,7 @@ export class TokensManager {
         abi: WETH_WITHDRAW_ABI,
         functionName: "withdraw",
         args: [value],
+        from: accountAddress,
       })
       await this.context.confirmTransaction(
         transaction.hash,

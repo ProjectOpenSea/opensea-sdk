@@ -1,5 +1,8 @@
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
+import { seaportAbi } from "@opensea/seaport-js/abi"
+import { type Hex, isAddressEqual, type Log, parseEventLogs } from "viem"
 import { beforeAll, describe, expect, test } from "vitest"
+import { orderComponentsToJson } from "../../src/orders/seaport"
+import type { OrderComponents } from "../../src/orders/types"
 import type { OpenSeaSDK } from "../../src/sdk"
 import { OFFER_AMOUNT } from "../utils/env"
 import { requireFixtureReady } from "../utils/fixture"
@@ -8,7 +11,6 @@ import {
   CREATE_LISTING_2_CHAIN,
   CREATE_LISTING_2_CONTRACT_ADDRESS,
   CREATE_LISTING_2_TOKEN_ID,
-  getOwnerWallet,
   getSdkForChain,
   getWalletAddress,
   hasWallet,
@@ -21,53 +23,29 @@ import { getRandomExpiration, getRandomSalt } from "../utils/utils"
  * event, so the test can check its onchain status and cancel it.
  */
 const readValidatedOrder = async (sdk: OpenSeaSDK, txHash: string) => {
-  const receipt = await getOwnerWallet(
-    sdk.chain,
-  ).provider!.getTransactionReceipt(txHash)
+  const receipt = await sdk.seaport.publicClient.getTransactionReceipt({
+    hash: txHash as Hex,
+  })
   expect(receipt, "validate() receipt").toBeTruthy()
-  const contract = sdk.seaport.contract
-  const validated = receipt!.logs
-    .filter(
-      log =>
-        log.address.toLowerCase() === String(contract.target).toLowerCase(),
-    )
-    .map(log => contract.interface.parseLog(log))
-    .find(parsed => parsed?.name === "OrderValidated")
+  const validated = parseEventLogs({
+    abi: seaportAbi,
+    eventName: "OrderValidated",
+    logs: receipt.logs.filter((log: Log) =>
+      isAddressEqual(log.address, sdk.seaport.seaportAddress),
+    ),
+  })[0]
   expect(validated, "OrderValidated event").toBeTruthy()
 
-  const orderHash = validated!.args.orderHash as string
-  const p = validated!.args.orderParameters
-  const counter = await sdk.seaport.getCounter(p.offerer)
-  const components: OrderComponents = {
-    offerer: p.offerer,
-    zone: p.zone,
-    offer: p.offer.map((item: OrderComponents["offer"][number]) => ({
-      itemType: Number(item.itemType),
-      token: item.token,
-      identifierOrCriteria: item.identifierOrCriteria.toString(),
-      startAmount: item.startAmount.toString(),
-      endAmount: item.endAmount.toString(),
-    })),
-    consideration: p.consideration.map(
-      (item: OrderComponents["consideration"][number]) => ({
-        itemType: Number(item.itemType),
-        token: item.token,
-        identifierOrCriteria: item.identifierOrCriteria.toString(),
-        startAmount: item.startAmount.toString(),
-        endAmount: item.endAmount.toString(),
-        recipient: item.recipient,
-      }),
-    ),
-    orderType: Number(p.orderType),
-    startTime: p.startTime.toString(),
-    endTime: p.endTime.toString(),
-    zoneHash: p.zoneHash,
-    salt: p.salt.toString(),
-    conduitKey: p.conduitKey,
-    totalOriginalConsiderationItems: Number(p.totalOriginalConsiderationItems),
-    counter: counter.toString(),
+  const { orderHash, orderParameters } = validated.args
+  const counter = await sdk.seaport.getCounter(orderParameters.offerer)
+  const seaportComponents = {
+    ...orderParameters,
+    offer: [...orderParameters.offer],
+    consideration: [...orderParameters.consideration],
+    counter,
   }
-  expect(sdk.seaport.getOrderHash(components)).toBe(orderHash)
+  expect(sdk.seaport.getOrderHash(seaportComponents)).toBe(orderHash)
+  const components: OrderComponents = orderComponentsToJson(seaportComponents)
   return { orderHash, components }
 }
 

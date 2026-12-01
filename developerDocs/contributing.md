@@ -67,7 +67,7 @@ npm link @opensea/sdk
 │   ├── provider/          # Provider abstractions (OpenSeaSigner, OpenSeaProvider, ContractCaller, OpenSeaWallet)
 │   ├── sdk/               # Core SDK functionality
 │   ├── utils/             # Utility functions
-│   ├── sdk.ts             # Main SDK entry point (ethers)
+│   ├── sdk.ts             # ethers entry point (@opensea/sdk)
 │   └── viem.ts            # Viem entry point (@opensea/sdk/viem)
 ├── test/                  # Test files
 │   ├── api/               # API tests

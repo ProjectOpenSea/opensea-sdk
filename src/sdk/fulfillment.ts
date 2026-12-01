@@ -1,5 +1,10 @@
-import { SeaportABI } from "@opensea/seaport-js/lib/abi/Seaport"
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
+import type { OrderComponents as SeaportOrderComponents } from "@opensea/seaport-js"
+import { seaportAbi } from "@opensea/seaport-js/abi"
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  ExecutionRevertedError,
+} from "viem"
 import { CONDUIT_CONTROLLER_ABI, ERC20_ABI } from "../abi/abis"
 import type { Listing, Offer, Order } from "../api/types"
 import { CONDUIT_CONTROLLER_ADDRESS } from "../constants"
@@ -15,7 +20,14 @@ import {
   constructPrivateListingCounterOrder,
   getPrivateListingFulfillments,
 } from "../orders/privateListings"
-import { OrderType, type OrderV2 } from "../orders/types"
+import {
+  orderComponentsToJson,
+  toAddress,
+  toSeaportOrder,
+  toSeaportOrderComponents,
+  toSeaportOverrides,
+} from "../orders/seaport"
+import { type OrderComponents, OrderType, type OrderV2 } from "../orders/types"
 import { DEFAULT_SEAPORT_CONTRACT_ADDRESS } from "../orders/utils"
 import {
   type Amount,
@@ -70,7 +82,9 @@ export class FulfillmentManager {
         `Private listing ${order.orderHash ?? ""} is reserved for ${order.taker.address}, not ${accountAddress}`,
       )
     }
-    const protocolData = await this.withListingSignature(order, accountAddress)
+    const protocolData = toSeaportOrder(
+      await this.withListingSignature(order, accountAddress),
+    )
     const counterOrder = constructPrivateListingCounterOrder(
       protocolData,
       order.taker.address,
@@ -83,29 +97,25 @@ export class FulfillmentManager {
       order.protocolAddress,
       this.context.seaport,
     )
-    const transaction = await seaport
+    const transactionHash = await seaport
       .matchOrders({
         orders: [protocolData, counterOrder],
         fulfillments,
         overrides: {
-          ...overrides,
+          ...toSeaportOverrides(overrides, this.context.logger),
           value,
         },
-        accountAddress,
+        account: toAddress(accountAddress),
         domain,
       })
       .transact()
-    const transactionReceipt = await transaction.wait()
-    if (!transactionReceipt) {
-      throw new Error("Missing transaction receipt")
-    }
 
     await this.context.confirmTransaction(
-      transactionReceipt.hash,
+      transactionHash,
       EventType.MatchOrders,
       "Fulfilling order",
     )
-    return transactionReceipt.hash
+    return transactionHash
   }
 
   /**
@@ -289,7 +299,7 @@ export class FulfillmentManager {
     })
 
     const encodedData = this.context.contractCaller.encodeFunctionData({
-      abi: SeaportABI,
+      abi: seaportAbi,
       functionName,
       args: params,
     })
@@ -307,6 +317,7 @@ export class FulfillmentManager {
       to: transaction.to,
       value: BigInt(transaction.value),
       data,
+      from: accountAddress,
       overrides: overrides as Record<string, unknown>,
     })
 
@@ -477,11 +488,13 @@ export class FulfillmentManager {
 
     try {
       const isValid = await seaport
-        .validate([order.protocolData], accountAddress)
-        .staticCall()
+        .validate([toSeaportOrderForValidate(order.protocolData)], {
+          account: toAddress(accountAddress),
+        })
+        .simulate()
       return !!isValid
     } catch (error) {
-      if (hasErrorCode(error) && error.code === "CALL_EXCEPTION") {
+      if (isRevert(error)) {
         return false
       }
       throw error
@@ -510,17 +523,20 @@ export class FulfillmentManager {
       order.protocolAddress,
       this.context.seaport,
     )
-    const transaction = await seaport
-      .validate([order.protocolData], order.maker.address, domain)
+    const transactionHash = await seaport
+      .validate([toSeaportOrderForValidate(order.protocolData)], {
+        account: toAddress(order.maker.address),
+        domain,
+      })
       .transact()
 
     await this.context.confirmTransaction(
-      transaction.hash,
+      transactionHash,
       EventType.ApproveOrder,
       "Approving order",
     )
 
-    return transaction.hash
+    return transactionHash
   }
 
   /**
@@ -545,29 +561,43 @@ export class FulfillmentManager {
     accountAddress: string,
     protocolAddress: string = DEFAULT_SEAPORT_CONTRACT_ADDRESS,
   ) {
+    return this.validateSeaportOrderOnchain(
+      toSeaportOrderComponents(orderComponents),
+      accountAddress,
+      protocolAddress,
+    )
+  }
+
+  /** {@link validateOrderOnchain} for components already in seaport-js's bigint form. */
+  private async validateSeaportOrderOnchain(
+    orderComponents: SeaportOrderComponents,
+    accountAddress: string,
+    protocolAddress: string = DEFAULT_SEAPORT_CONTRACT_ADDRESS,
+  ) {
     await this.context.requireAccountIsAvailable(accountAddress)
     requireValidProtocol(protocolAddress)
 
     this.context.dispatch(EventType.ApproveOrder, {
-      orderV2: { protocolData: orderComponents } as unknown as OrderV2,
+      orderV2: {
+        protocolData: orderComponentsToJson(orderComponents),
+      } as unknown as OrderV2,
       accountAddress,
     })
 
     const seaport = getSeaportInstance(protocolAddress, this.context.seaport)
-    const transaction = await seaport
-      .validate(
-        [{ parameters: orderComponents, signature: "0x" }],
-        accountAddress,
-      )
+    const transactionHash = await seaport
+      .validate([{ parameters: orderComponents, signature: "0x" }], {
+        account: toAddress(accountAddress),
+      })
       .transact()
 
     await this.context.confirmTransaction(
-      transaction.hash,
+      transactionHash,
       EventType.ApproveOrder,
       "Validating order onchain",
     )
 
-    return transaction.hash
+    return transactionHash
   }
 
   /**
@@ -624,7 +654,7 @@ export class FulfillmentManager {
         zone,
       })
 
-    return this.validateOrderOnchain(orderComponents, accountAddress)
+    return this.validateSeaportOrderOnchain(orderComponents, accountAddress)
   }
 
   /**
@@ -671,6 +701,36 @@ export class FulfillmentManager {
       zone,
     })
 
-    return this.validateOrderOnchain(orderComponents, accountAddress)
+    return this.validateSeaportOrderOnchain(orderComponents, accountAddress)
   }
 }
+
+/**
+ * Whether a simulated call failed because the contract reverted, as opposed to
+ * a provider or network failure, which should still surface.
+ */
+const isRevert = (error: unknown): boolean => {
+  if (error instanceof BaseError) {
+    return (
+      error.walk(
+        cause =>
+          cause instanceof ContractFunctionRevertedError ||
+          cause instanceof ExecutionRevertedError,
+      ) !== null
+    )
+  }
+  // An ethers error, from a caller that stubs seaport-js with ethers.
+  return hasErrorCode(error) && error.code === "CALL_EXCEPTION"
+}
+
+/**
+ * An API order for Seaport's `validate()`. The API omits the signature (`null`) on the orders it
+ * returns, which seaport-js's strict JSON reader rejects. `validate()` takes an empty signature
+ * when the sender is the offerer (approveOrder) and reports a signature failure as a revert, which
+ * isOrderFulfillable reads as not fulfillable, so `0x` stands in for a missing one.
+ */
+const toSeaportOrderForValidate = (protocolData: OrderV2["protocolData"]) =>
+  toSeaportOrder({
+    ...protocolData,
+    signature: protocolData.signature || "0x",
+  })

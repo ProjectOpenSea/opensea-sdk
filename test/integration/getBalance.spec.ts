@@ -1,4 +1,4 @@
-import { ethers } from "ethers"
+import { parseEther } from "viem"
 import { describe, expect, test } from "vitest"
 import { TokenStandard } from "../../src/types"
 import { sdk } from "../utils/liveSdk"
@@ -14,7 +14,7 @@ describe("SDK: getBalance", () => {
       tokenId: null,
     }
     const balance = await sdk.getBalance({ accountAddress, asset })
-    expect(balance).toBeGreaterThan(ethers.parseEther("0.05"))
+    expect(balance).toBeGreaterThan(parseEther("0.05"))
   })
 
   test("Returns balance for ERC721", async () => {

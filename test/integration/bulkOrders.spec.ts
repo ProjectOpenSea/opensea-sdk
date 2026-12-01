@@ -1,4 +1,4 @@
-import { formatEther, parseEther } from "ethers"
+import { formatEther, parseEther } from "viem"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { OFFER_AMOUNT } from "../utils/env"
 import { OrderTracker, requireFixtureReady } from "../utils/fixture"

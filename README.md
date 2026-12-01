@@ -16,10 +16,14 @@ TypeScript SDK for [OpenSea](https://opensea.io). Read and filter the orderbook,
 ## Install
 
 ```bash
-npm install @opensea/sdk
+npm install @opensea/sdk viem
 ```
 
-Requires Node.js 22.12.0 or newer. `ethers` ships as a dependency; install `viem` too if you use the viem entry point.
+Requires Node.js 22.12.0 or newer. `viem` is a peer dependency of both entry points, since
+[`@opensea/seaport-js`](https://github.com/ProjectOpenSea/seaport-js) is built on it. New code should
+use the viem entry point, `@opensea/sdk/viem`, which never loads ethers. For a project already on
+ethers v6, `ethers` is an optional peer dependency: install it (`npm install ethers`) and import from
+the ethers entry point, `@opensea/sdk`.
 
 ## Get an API key
 
@@ -36,21 +40,38 @@ For production, create a permanent key at [opensea.io/settings/developer](https:
 Do not ship your API key in frontend code. See [Security warning](#security-warning).
 
 ```typescript
-import { ethers } from "ethers";
-import { OpenSeaSDK, Chain } from "@opensea/sdk";
+import { createPublicClient, http } from "viem";
+import { mainnet } from "viem/chains";
+import { OpenSeaSDK, Chain } from "@opensea/sdk/viem";
 
-const provider = new ethers.JsonRpcProvider("https://eth-mainnet.g.alchemy.com/v2/YOUR_ALCHEMY_API_KEY");
-const sdk = new OpenSeaSDK(provider, { chain: Chain.Mainnet, apiKey: "YOUR_API_KEY" });
+const publicClient = createPublicClient({
+  chain: mainnet,
+  transport: http("https://eth-mainnet.g.alchemy.com/v2/YOUR_ALCHEMY_API_KEY"),
+});
+const sdk = new OpenSeaSDK({ publicClient }, { chain: Chain.Mainnet, apiKey: "YOUR_API_KEY" });
 ```
 
-For viem, import `OpenSeaSDK` from `@opensea/sdk/viem` and pass `{ publicClient }`
-([example](examples/viem.ts)).
+To sign, also pass a `walletClient` ([example](examples/viem.ts)). Any viem transport works,
+including WebSocket and injected (`custom(window.ethereum)`) ones. A `walletClient` created without
+an `account` works too: the SDK acts for the `accountAddress` each call names, if the wallet exposes
+it.
+
+With ethers v6, import `OpenSeaSDK` from `@opensea/sdk` and pass a `JsonRpcProvider` or `Signer` in
+place of the clients: `new OpenSeaSDK(provider, { chain: Chain.Mainnet, apiKey })`.
+
+In a browser bundle without ethers installed, import from `@opensea/sdk/viem`. The root entry's
+ethers adapter calls `require("ethers")` only when an ethers-backed `OpenSeaSDK` is constructed,
+but some bundlers try to resolve it at build time.
+
+Neither entry point's type declarations reference ethers types, so a TypeScript project without
+ethers type-checks either one, `skipLibCheck` or not.
 
 To sign with a managed wallet (Privy, Turnkey, Fireblocks, Bankr) or a raw private key, wrap a
 [`@opensea/wallet-adapters`](https://github.com/ProjectOpenSea/wallet-adapters) adapter in its
-ethers bridge and pass the result as the signer ([example](examples/wallet-adapter-listing.ts)).
-Orders are signed with the adapter's `signTypedData`. Fulfillments, approvals and onchain cancels
-go through its `sendTransaction`. The provider handles reads and receipts only. Creating listings
+viem bridge (wallet-adapters 2.1.0 or later) and pass the result as the `walletClient`
+([example](examples/wallet-adapter-listing.ts)). Its ethers bridge does the same for the ethers
+entry point. Orders are signed with the adapter's `signTypedData`. Fulfillments, approvals and
+onchain cancels go through its `sendTransaction`. The public client handles reads and receipts only. Creating listings
 and offers requires an adapter that supports typed-data signing
 (`wallet.capabilities.signTypedData`).
 
@@ -132,7 +153,7 @@ Each example is a standalone script that CI type-checks against the current sour
 | Example | What it shows |
 | --- | --- |
 | [instant-api-key.ts](examples/instant-api-key.ts) | Request a free-tier API key and read a collection |
-| [viem.ts](examples/viem.ts) | Construct the SDK from a viem public client |
+| [viem.ts](examples/viem.ts) | Construct the SDK from viem public and wallet clients |
 | [wallet-adapter-listing.ts](examples/wallet-adapter-listing.ts) | Create a listing signed through a `@opensea/wallet-adapters` adapter |
 | [wallet-auth.ts](examples/wallet-auth.ts) | Sign in with SIWE, get a scoped token, call wallet-authenticated endpoints, and revoke |
 | [cross-chain-mint.ts](examples/cross-chain-mint.ts) | Build the transactions to pay on one chain and mint a drop on another |

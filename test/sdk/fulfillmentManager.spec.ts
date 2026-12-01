@@ -1,4 +1,6 @@
+import { ExecutionRevertedError } from "viem"
 import { describe, expect, test, vi } from "vitest"
+import { toSeaportOrderComponents } from "../../src/orders/seaport"
 import { DEFAULT_SEAPORT_CONTRACT_ADDRESS } from "../../src/orders/utils"
 import { FulfillmentManager } from "../../src/sdk/fulfillment"
 import { Chain, EventType, OrderSide } from "../../src/types"
@@ -21,25 +23,21 @@ describe("SDK: FulfillmentManager", () => {
   let mockContext: ReturnType<typeof createMockContext>
   let fulfillmentManager: FulfillmentManager
 
-  let mockTransaction: { hash: string; wait: ReturnType<typeof vi.fn> }
   let mockSigner: { sendTransaction: ReturnType<typeof vi.fn> }
 
   beforeEach(() => {
-    mockTransaction = {
-      hash: "0xTxHash",
-      wait: vi.fn().mockResolvedValue({ hash: "0xTxHash" }),
-    }
-
     mockSigner = {
       sendTransaction: vi.fn().mockResolvedValue({ hash: "0xFulfillTxHash" }),
     }
 
-    // Mock OrdersManager
+    // Mock OrdersManager. It hands back components in seaport-js's bigint form.
     mockOrdersManager = {
       buildListingOrderComponents: vi
         .fn()
-        .mockResolvedValue(mockOrderComponents),
-      buildOfferOrderComponents: vi.fn().mockResolvedValue(mockOrderComponents),
+        .mockResolvedValue(toSeaportOrderComponents(mockOrderComponents)),
+      buildOfferOrderComponents: vi
+        .fn()
+        .mockResolvedValue(toSeaportOrderComponents(mockOrderComponents)),
     }
 
     // Mock OpenSeaAPI with full transaction data
@@ -97,7 +95,12 @@ describe("SDK: FulfillmentManager", () => {
                 recipient: "0x0000000000000000000000000000000000000000",
               },
             },
-            orders: [{ signature: "0xNewSignature" }],
+            orders: [
+              {
+                signature:
+                  "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
+              },
+            ],
           },
         }),
       },
@@ -108,12 +111,13 @@ describe("SDK: FulfillmentManager", () => {
       fulfillOrder: vi.fn().mockReturnValue({
         executeAllActions: vi.fn().mockResolvedValue("0xFulfillTxHash"),
       }),
+      // seaport-js 6: transact() resolves to the transaction hash.
       matchOrders: vi.fn().mockReturnValue({
-        transact: vi.fn().mockResolvedValue(mockTransaction),
+        transact: vi.fn().mockResolvedValue("0xTxHash"),
       }),
       validate: vi.fn().mockReturnValue({
-        staticCall: vi.fn().mockResolvedValue(true),
-        transact: vi.fn().mockResolvedValue(mockTransaction),
+        simulate: vi.fn().mockResolvedValue(true),
+        transact: vi.fn().mockResolvedValue("0xTxHash"),
       }),
     }
 
@@ -163,7 +167,7 @@ describe("SDK: FulfillmentManager", () => {
     test("fulfills an offer order successfully", async () => {
       const result = await fulfillmentManager.fulfillOrder({
         order: mockOfferOrderV2,
-        accountAddress: "0xSeller",
+        accountAddress: "0x3000000000000000000000000000000000000003",
       })
 
       expect(mockSigner.sendTransaction).toHaveBeenCalledTimes(1)
@@ -237,7 +241,12 @@ describe("SDK: FulfillmentManager", () => {
               recipient: "0x0000000000000000000000000000000000000000",
             },
           },
-          orders: [{ signature: "0xNewSignature" }],
+          orders: [
+            {
+              signature:
+                "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
+            },
+          ],
         },
       })
 
@@ -272,10 +281,19 @@ describe("SDK: FulfillmentManager", () => {
             to: "0xSeaportAddress",
             value: 0,
             function: "fulfillBasicOrder_efficient_6GL6yc((uint256))",
-            inputData: { parameters: { offerer: "0xOfferer" } },
+            inputData: {
+              parameters: {
+                offerer: "0x1000000000000000000000000000000000000001",
+              },
+            },
             calldataSuffix: "0xcdb44011",
           },
-          orders: [{ signature: "0xSignature" }],
+          orders: [
+            {
+              signature:
+                "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
+            },
+          ],
         },
       })
       const mockContractCaller = (fulfillmentManager as any).context
@@ -319,7 +337,7 @@ describe("SDK: FulfillmentManager", () => {
               // it serializes the decoded Seaport call, whose basic-order
               // variant carries a single `parameters` struct.
               parameters: {
-                offerer: "0xOfferer",
+                offerer: "0x1000000000000000000000000000000000000001",
                 zone: "0x0000000000000000000000000000000000000000",
               },
             },
@@ -359,7 +377,7 @@ describe("SDK: FulfillmentManager", () => {
             inputData: {
               order: {
                 parameters: {
-                  offerer: "0xOfferer",
+                  offerer: "0x1000000000000000000000000000000000000001",
                   zone: "0x0000000000000000000000000000000000000000",
                   offer: [],
                   consideration: [],
@@ -410,12 +428,40 @@ describe("SDK: FulfillmentManager", () => {
     test("fulfills private listing successfully", async () => {
       const result = await fulfillmentManager.fulfillOrder({
         order: mockPrivateListingOrderV2,
-        accountAddress: "0xPrivateBuyer",
+        accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
       })
 
       expect(mockSeaport.matchOrders).toHaveBeenCalledTimes(1)
       expect(mockSeaport.fulfillOrder).not.toHaveBeenCalled()
       expect(result).toBe("0xTxHash")
+    })
+
+    test("matches a private listing with bigint orders, the native value, and seaport-js overrides", async () => {
+      await fulfillmentManager.fulfillPrivateOrder({
+        order: mockPrivateListingOrderV2,
+        accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
+        domain: "opensea.io",
+        overrides: { gasLimit: 300000, maxFeePerGas: "7" },
+      })
+
+      const [call] = mockSeaport.matchOrders.mock.calls[0]
+      expect(call.account).toBe("0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5")
+      expect(call.domain).toBe("opensea.io")
+      // The ethers-style gasLimit becomes seaport-js's gas, as a bigint.
+      expect(call.overrides).toEqual({
+        gas: 300000n,
+        maxFeePerGas: 7n,
+        value: 1025000000000000000n,
+      })
+      expect(call.orders[0].parameters.salt).toBe(0n)
+      expect(call.orders[1].parameters.offerer).toBe(
+        "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
+      )
+      expect(mockConfirmTransaction).toHaveBeenCalledWith(
+        "0xTxHash",
+        EventType.MatchOrders,
+        "Fulfilling order",
+      )
     })
 
     const vendedFor = (
@@ -426,7 +472,8 @@ describe("SDK: FulfillmentManager", () => {
         orders: [
           {
             parameters: { offerer: parameters.offerer, salt: parameters.salt },
-            signature: "0xNewSignature",
+            signature:
+              "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
             ...overrides,
           },
         ],
@@ -447,7 +494,9 @@ describe("SDK: FulfillmentManager", () => {
           order: unsignedPrivateListing(),
           accountAddress: "0xSomeoneElse",
         }),
-      ).rejects.toThrow(/is reserved for 0xPrivateBuyer, not 0xSomeoneElse/)
+      ).rejects.toThrow(
+        /is reserved for 0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5, not 0xSomeoneElse/,
+      )
       expect(mockAPI.orders.generateFulfillmentData).not.toHaveBeenCalled()
       expect(mockSeaport.matchOrders).not.toHaveBeenCalled()
     })
@@ -458,7 +507,7 @@ describe("SDK: FulfillmentManager", () => {
       )
       await fulfillmentManager.fulfillPrivateOrder({
         order: unsignedPrivateListing(),
-        accountAddress: "0xPRIVATEBUYER",
+        accountAddress: "0x5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5",
       })
       expect(mockSeaport.matchOrders).toHaveBeenCalledTimes(1)
     })
@@ -473,7 +522,8 @@ describe("SDK: FulfillmentManager", () => {
                 offerer: parameters.offerer,
                 salt: `${parameters.salt}1`,
               },
-              signature: "0xNewSignature",
+              signature:
+                "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
             },
           ],
         },
@@ -481,7 +531,7 @@ describe("SDK: FulfillmentManager", () => {
       await expect(
         fulfillmentManager.fulfillPrivateOrder({
           order: unsignedPrivateListing(),
-          accountAddress: "0xPrivateBuyer",
+          accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         }),
       ).rejects.toThrow("fulfillment data for a different order")
       expect(mockSeaport.matchOrders).not.toHaveBeenCalled()
@@ -494,7 +544,8 @@ describe("SDK: FulfillmentManager", () => {
           orders: [
             {
               parameters: { offerer: "0xNotTheOfferer", salt: parameters.salt },
-              signature: "0xNewSignature",
+              signature:
+                "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
             },
           ],
         },
@@ -502,7 +553,7 @@ describe("SDK: FulfillmentManager", () => {
       await expect(
         fulfillmentManager.fulfillPrivateOrder({
           order: unsignedPrivateListing(),
-          accountAddress: "0xPrivateBuyer",
+          accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         }),
       ).rejects.toThrow("fulfillment data for a different order")
       expect(mockSeaport.matchOrders).not.toHaveBeenCalled()
@@ -517,7 +568,7 @@ describe("SDK: FulfillmentManager", () => {
       await expect(
         fulfillmentManager.fulfillPrivateOrder({
           order: unsignedPrivateListing(),
-          accountAddress: "0xPrivateBuyer",
+          accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         }),
       ).rejects.toThrow("fulfillment data for a different order")
       expect(mockSeaport.matchOrders).not.toHaveBeenCalled()
@@ -537,28 +588,32 @@ describe("SDK: FulfillmentManager", () => {
 
       await fulfillmentManager.fulfillPrivateOrder({
         order: unsigned,
-        accountAddress: "0xPrivateBuyer",
+        accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
       })
 
       expect(mockAPI.orders.generateFulfillmentData).toHaveBeenCalledWith(
-        "0xPrivateBuyer",
+        "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         unsigned.orderHash,
         unsigned.protocolAddress,
         OrderSide.LISTING,
       )
       const [{ orders }] = mockSeaport.matchOrders.mock.calls[0]
-      expect(orders[0].signature).toBe("0xNewSignature")
+      expect(orders[0].signature).toBe(
+        "0x5252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252525252",
+      )
     })
 
     test("uses a private listing's own signature without asking the API", async () => {
       await fulfillmentManager.fulfillPrivateOrder({
         order: mockPrivateListingOrderV2,
-        accountAddress: "0xPrivateBuyer",
+        accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
       })
 
       expect(mockAPI.orders.generateFulfillmentData).not.toHaveBeenCalled()
       const [{ orders }] = mockSeaport.matchOrders.mock.calls[0]
-      expect(orders[0].signature).toBe("0xSignature")
+      expect(orders[0].signature).toBe(
+        "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
+      )
     })
 
     test("throws when the API vends no signature for an unsigned private listing", async () => {
@@ -575,7 +630,7 @@ describe("SDK: FulfillmentManager", () => {
               signature: null as unknown as string,
             },
           },
-          accountAddress: "0xPrivateBuyer",
+          accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         }),
       ).rejects.toThrow("returned no signature for private listing")
       expect(mockSeaport.matchOrders).not.toHaveBeenCalled()
@@ -592,7 +647,7 @@ describe("SDK: FulfillmentManager", () => {
               signature: null as unknown as string,
             },
           },
-          accountAddress: "0xPrivateBuyer",
+          accountAddress: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
         }),
       ).rejects.toThrow("no order hash")
       expect(mockAPI.orders.generateFulfillmentData).not.toHaveBeenCalled()
@@ -901,7 +956,8 @@ describe("SDK: FulfillmentManager", () => {
         chain: "ethereum",
         protocolData: {
           parameters: mockOrderComponents,
-          signature: "0xSignature",
+          signature:
+            "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
         },
         protocolAddress: mockOrderV2.protocolAddress,
         price: {
@@ -927,6 +983,25 @@ describe("SDK: FulfillmentManager", () => {
   })
 
   describe("isOrderFulfillable", () => {
+    test.each([
+      ["null", null],
+      ["empty", ""],
+    ])("simulates an API order with a %s signature as an empty one", async (_label, signature) => {
+      const result = await fulfillmentManager.isOrderFulfillable({
+        order: {
+          ...mockOrderV2,
+          protocolData: {
+            ...mockOrderV2.protocolData,
+            signature: signature as unknown as string,
+          },
+        },
+        accountAddress: "0xBuyer",
+      })
+
+      expect(result).toBe(true)
+      expect(mockSeaport.validate.mock.calls[0][0][0].signature).toBe("0x")
+    })
+
     test("returns true when order is fulfillable", async () => {
       const result = await fulfillmentManager.isOrderFulfillable({
         order: mockOrderV2,
@@ -939,7 +1014,7 @@ describe("SDK: FulfillmentManager", () => {
 
     test("returns false when order is not fulfillable", async () => {
       mockSeaport.validate.mockReturnValue({
-        staticCall: vi.fn().mockResolvedValue(false),
+        simulate: vi.fn().mockResolvedValue(false),
       })
 
       const result = await fulfillmentManager.isOrderFulfillable({
@@ -958,7 +1033,7 @@ describe("SDK: FulfillmentManager", () => {
       error.code = "CALL_EXCEPTION"
 
       mockSeaport.validate.mockReturnValue({
-        staticCall: vi.fn().mockRejectedValue(error),
+        simulate: vi.fn().mockRejectedValue(error),
       })
 
       const result = await fulfillmentManager.isOrderFulfillable({
@@ -969,9 +1044,38 @@ describe("SDK: FulfillmentManager", () => {
       expect(result).toBe(false)
     })
 
+    test("returns false when the simulated validate reverts", async () => {
+      mockSeaport.validate.mockReturnValue({
+        simulate: vi.fn().mockRejectedValue(new ExecutionRevertedError()),
+      })
+
+      const result = await fulfillmentManager.isOrderFulfillable({
+        order: mockOrderV2,
+        accountAddress: "0xBuyer",
+      })
+
+      expect(result).toBe(false)
+    })
+
+    test("simulates validate with the order in bigint form, from the fulfiller", async () => {
+      await fulfillmentManager.isOrderFulfillable({
+        order: mockOrderV2,
+        accountAddress: "0xBuyer",
+      })
+
+      const [orders, options] = mockSeaport.validate.mock.calls[0]
+      expect(orders[0].parameters).toEqual(
+        toSeaportOrderComponents(mockOrderComponents),
+      )
+      expect(orders[0].signature).toBe(
+        "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
+      )
+      expect(options).toEqual({ account: "0xBuyer" })
+    })
+
     test("throws other errors", async () => {
       mockSeaport.validate.mockReturnValue({
-        staticCall: vi.fn().mockRejectedValue(new Error("Unknown error")),
+        simulate: vi.fn().mockRejectedValue(new Error("Unknown error")),
       })
 
       try {
@@ -1004,6 +1108,24 @@ describe("SDK: FulfillmentManager", () => {
   })
 
   describe("approveOrder", () => {
+    test.each([
+      ["null", null],
+      ["empty", ""],
+    ])("validates an API order with a %s signature, sent by its offerer", async (_label, signature) => {
+      const result = await fulfillmentManager.approveOrder({
+        ...mockOrderV2,
+        protocolData: {
+          ...mockOrderV2.protocolData,
+          signature: signature as unknown as string,
+        },
+      })
+
+      expect(result).toBe("0xTxHash")
+      const [orders, options] = mockSeaport.validate.mock.calls[0]
+      expect(orders[0].signature).toBe("0x")
+      expect(options.account).toBe("0xMaker")
+    })
+
     test("approves an order successfully", async () => {
       const result = await fulfillmentManager.approveOrder(mockOrderV2)
 
@@ -1019,7 +1141,10 @@ describe("SDK: FulfillmentManager", () => {
       await fulfillmentManager.approveOrder(mockOrderV2, "opensea.io")
 
       const validateCall = mockSeaport.validate.mock.calls[0]
-      expect(validateCall[2]).toBe("opensea.io")
+      expect(validateCall[1]).toEqual({
+        account: "0xMaker",
+        domain: "opensea.io",
+      })
     })
 
     test("dispatches ApproveOrder event", async () => {
@@ -1081,7 +1206,11 @@ describe("SDK: FulfillmentManager", () => {
       )
 
       const eventData = mockDispatch.mock.calls[0][1]
-      expect(eventData.orderV2.protocolData).toBe(mockOrderComponents)
+      // The SDK writes the salt as 32 byte hex, the format 5.x posted.
+      expect(eventData.orderV2.protocolData).toEqual({
+        ...mockOrderComponents,
+        salt: "0x0000000000000000000000000000000000000000000000000000000000000000",
+      })
       expect(eventData.accountAddress).toBe("0xValidator")
     })
 
@@ -1092,9 +1221,11 @@ describe("SDK: FulfillmentManager", () => {
       )
 
       const validateCall = mockSeaport.validate.mock.calls[0]
-      expect(validateCall[0][0].parameters).toBe(mockOrderComponents)
+      expect(validateCall[0][0].parameters).toEqual(
+        toSeaportOrderComponents(mockOrderComponents),
+      )
       expect(validateCall[0][0].signature).toBe("0x")
-      expect(validateCall[1]).toBe("0xValidator")
+      expect(validateCall[1]).toEqual({ account: "0xValidator" })
     })
 
     test("throws when account is not available", async () => {
@@ -1155,7 +1286,7 @@ describe("SDK: FulfillmentManager", () => {
     test("creates and validates a listing successfully", async () => {
       const result = await fulfillmentManager.createListingAndValidateOnchain({
         asset: { tokenAddress: "0xNFT", tokenId: "123" },
-        accountAddress: "0xSeller",
+        accountAddress: "0x3000000000000000000000000000000000000003",
         amount: "1000000000000000000",
       })
 
@@ -1169,7 +1300,7 @@ describe("SDK: FulfillmentManager", () => {
     test("forwards all listing parameters", async () => {
       await fulfillmentManager.createListingAndValidateOnchain({
         asset: { tokenAddress: "0xNFT", tokenId: "123" },
-        accountAddress: "0xSeller",
+        accountAddress: "0x3000000000000000000000000000000000000003",
         amount: "2000000000000000000",
         quantity: 5,
         domain: "opensea.io",

@@ -126,8 +126,11 @@ await openseaSDK.offchainCancelOrder(
   Chain.Mainnet,
   undefined, // offererSignature: optional
   true, // useSignerToDeriveOffererSignature: sign with the SDK's signer
+  "0x...", // accountAddress: the order's offerer, which signs
 );
 ```
+
+The signature is valid only from the order's offerer, so name it as `accountAddress`. It must be an account the wallet exposes. Without it, the SDK signs as the wallet's account, which works for an ethers signer, a viem wallet client created with an `account`, or one that exposes a single address. A viem wallet client without an `account` that exposes several addresses throws and asks for `accountAddress`.
 
 Without an `offererSignature`, the SDK's API key must belong to the order's offerer. Cancellation is only guaranteed if no fulfillment signature was issued before it.
 

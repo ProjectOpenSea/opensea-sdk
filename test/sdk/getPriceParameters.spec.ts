@@ -32,12 +32,30 @@ const createViemSDK = (chain: Chain) =>
         account: privateKeyToAccount(OFFERER_PRIVATE_KEY),
         transport: http(OFFLINE_RPC_URL),
       }),
-      rpcUrl: OFFLINE_RPC_URL,
     },
     { chain },
   )
 
 type AnySDK = EthersSDK | ViemSDK
+
+/** A signed order as seaport-js returns it, for the stubbed create action. */
+const SIGNED_ORDER = {
+  parameters: {
+    offerer: OFFERER,
+    zone: ZERO_ADDRESS,
+    offer: [],
+    consideration: [],
+    orderType: 0,
+    startTime: 0n,
+    endTime: 1n,
+    zoneHash: `0x${"0".repeat(64)}`,
+    salt: 0n,
+    conduitKey: `0x${"0".repeat(64)}`,
+    totalOriginalConsiderationItems: 0n,
+    counter: 0n,
+  },
+  signature: "0x",
+}
 
 /**
  * Stub every dependency of `createOffer` except pricing, so the offer amount
@@ -61,7 +79,9 @@ const stubOfferDependencies = (chainSDK: AnySDK) => {
   vi.spyOn(chainSDK.api.orders, "postOffer").mockResolvedValue({} as never)
   const createOrder = vi
     .spyOn(chainSDK.seaport, "createOrder")
-    .mockResolvedValue({ executeAllActions: async () => ({}) } as never)
+    .mockResolvedValue({
+      executeAllActions: async () => SIGNED_ORDER,
+    } as never)
   const getPaymentToken = vi.spyOn(chainSDK.api.accounts, "getPaymentToken")
   return { createOrder, getPaymentToken }
 }
@@ -123,9 +143,9 @@ describe("SDK: _getPriceParameters", () => {
 
       expect(createOrder).toHaveBeenCalledWith(
         expect.objectContaining({
-          offer: [{ token: mirrorAddress, amount: "1500000" }],
+          offer: [{ token: mirrorAddress, amount: 1500000n }],
         }),
-        OFFERER,
+        { account: OFFERER },
       )
       expect(getPaymentToken).not.toHaveBeenCalled()
     })
@@ -150,11 +170,11 @@ describe("SDK: _getPriceParameters", () => {
           offer: [
             {
               token: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
-              amount: "1500000000000000000",
+              amount: 1500000000000000000n,
             },
           ],
         }),
-        OFFERER,
+        { account: OFFERER },
       )
       expect(getPaymentToken).not.toHaveBeenCalled()
     })
@@ -170,11 +190,11 @@ describe("SDK: _getPriceParameters", () => {
           offer: [
             {
               token: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
-              amount: "1500000000000000000",
+              amount: 1500000000000000000n,
             },
           ],
         }),
-        OFFERER,
+        { account: OFFERER },
       )
       expect(getPaymentToken).not.toHaveBeenCalled()
     })

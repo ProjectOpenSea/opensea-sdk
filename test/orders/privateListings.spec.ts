@@ -1,9 +1,6 @@
-import { ItemType } from "@opensea/seaport-js/lib/constants"
-import type {
-  CreateInputItem,
-  OrderWithCounter,
-} from "@opensea/seaport-js/lib/types"
-import { ZeroAddress } from "ethers"
+import type { CreateInputItem, OrderWithCounter } from "@opensea/seaport-js"
+import { ItemType } from "@opensea/seaport-js"
+import { zeroAddress } from "viem"
 import { describe, expect, test } from "vitest"
 import {
   computePrivateListingValue,
@@ -28,27 +25,27 @@ const createMockOrder = (
 ): OrderWithCounter => ({
   parameters: {
     offerer: SELLER_ADDRESS,
-    zone: ZeroAddress,
+    zone: zeroAddress,
     offer: [
       {
         itemType: ItemType.ERC721,
         token: NFT_CONTRACT,
-        identifierOrCriteria: "1",
-        startAmount: "1",
-        endAmount: "1",
+        identifierOrCriteria: 1n,
+        startAmount: 1n,
+        endAmount: 1n,
       },
     ],
     consideration,
     orderType: 0,
-    startTime: "0",
-    endTime: "0",
+    startTime: 0n,
+    endTime: 0n,
     zoneHash:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
-    salt: "0",
+    salt: 0n,
     conduitKey:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
-    totalOriginalConsiderationItems: consideration.length,
-    counter: "0",
+    totalOriginalConsiderationItems: BigInt(consideration.length),
+    counter: 0n,
   },
   signature: "0x",
 })
@@ -61,9 +58,9 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
       ])
@@ -78,27 +75,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // Payment to seller (1 ETH)
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "1000000000000000000",
-          endAmount: "1000000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 1000000000000000000n,
+          endAmount: 1000000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         // Fee to fee recipient (0.1 ETH)
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "100000000000000000",
-          endAmount: "100000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 100000000000000000n,
+          endAmount: 100000000000000000n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -114,18 +111,18 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // WETH payment to seller (should be ignored)
         {
           itemType: ItemType.ERC20,
           token: WETH_ADDRESS,
-          identifierOrCriteria: "0",
-          startAmount: "1000000000000000000",
-          endAmount: "1000000000000000000",
+          identifierOrCriteria: 0n,
+          startAmount: 1000000000000000000n,
+          endAmount: 1000000000000000000n,
           recipient: SELLER_ADDRESS,
         },
       ])
@@ -140,27 +137,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // Native payment to seller (0.5 ETH)
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "500000000000000000",
-          endAmount: "500000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 500000000000000000n,
+          endAmount: 500000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         // WETH payment (should be ignored)
         {
           itemType: ItemType.ERC20,
           token: WETH_ADDRESS,
-          identifierOrCriteria: "0",
-          startAmount: "500000000000000000",
-          endAmount: "500000000000000000",
+          identifierOrCriteria: 0n,
+          startAmount: 500000000000000000n,
+          endAmount: 500000000000000000n,
           recipient: SELLER_ADDRESS,
         },
       ])
@@ -178,9 +175,9 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
       ])
@@ -201,27 +198,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // Payment to seller
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "1000000000000000000",
-          endAmount: "1000000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 1000000000000000000n,
+          endAmount: 1000000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         // Fee to fee recipient
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "100000000000000000",
-          endAmount: "100000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 100000000000000000n,
+          endAmount: 100000000000000000n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -234,10 +231,10 @@ describe("Orders: privateListings", () => {
       expect(counterOrder.parameters.offer).toHaveLength(1)
       expect(counterOrder.parameters.offer[0].itemType).toBe(ItemType.NATIVE)
       expect(counterOrder.parameters.offer[0].startAmount).toBe(
-        "1100000000000000000",
+        1100000000000000000n,
       )
       expect(counterOrder.parameters.offer[0].endAmount).toBe(
-        "1100000000000000000",
+        1100000000000000000n,
       )
     })
 
@@ -247,18 +244,18 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // Another NFT to seller (invalid)
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "2",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 2n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: SELLER_ADDRESS,
         },
       ])
@@ -274,27 +271,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // ETH to seller
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "500000000000000000",
-          endAmount: "500000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 500000000000000000n,
+          endAmount: 500000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         // WETH to fee recipient (different currency type)
         {
           itemType: ItemType.ERC20,
           token: WETH_ADDRESS,
-          identifierOrCriteria: "0",
-          startAmount: "100000000000000000",
-          endAmount: "100000000000000000",
+          identifierOrCriteria: 0n,
+          startAmount: 100000000000000000n,
+          endAmount: 100000000000000000n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -312,27 +309,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // TOKEN_A payment to seller
         {
           itemType: ItemType.ERC20,
           token: TOKEN_A,
-          identifierOrCriteria: "0",
-          startAmount: "100",
-          endAmount: "100",
+          identifierOrCriteria: 0n,
+          startAmount: 100n,
+          endAmount: 100n,
           recipient: SELLER_ADDRESS,
         },
         // TOKEN_B payment to fee recipient
         {
           itemType: ItemType.ERC20,
           token: TOKEN_B,
-          identifierOrCriteria: "0",
-          startAmount: "20",
-          endAmount: "20",
+          identifierOrCriteria: 0n,
+          startAmount: 20n,
+          endAmount: 20n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -348,27 +345,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // TOKEN_A checksummed, payment to seller
         {
           itemType: ItemType.ERC20,
           token: TOKEN_A_CHECKSUMMED,
-          identifierOrCriteria: "0",
-          startAmount: "100",
-          endAmount: "100",
+          identifierOrCriteria: 0n,
+          startAmount: 100n,
+          endAmount: 100n,
           recipient: SELLER_ADDRESS,
         },
         // Same token lowercased, payment to fee recipient
         {
           itemType: ItemType.ERC20,
           token: TOKEN_A_LOWERCASE,
-          identifierOrCriteria: "0",
-          startAmount: "20",
-          endAmount: "20",
+          identifierOrCriteria: 0n,
+          startAmount: 20n,
+          endAmount: 20n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -381,8 +378,8 @@ describe("Orders: privateListings", () => {
       expect(counterOrder.parameters.offer).toHaveLength(1)
       expect(counterOrder.parameters.offer[0].itemType).toBe(ItemType.ERC20)
       expect(counterOrder.parameters.offer[0].token).toBe(TOKEN_A_CHECKSUMMED)
-      expect(counterOrder.parameters.offer[0].startAmount).toBe("120")
-      expect(counterOrder.parameters.offer[0].endAmount).toBe("120")
+      expect(counterOrder.parameters.offer[0].startAmount).toBe(120n)
+      expect(counterOrder.parameters.offer[0].endAmount).toBe(120n)
     })
 
     test("should still aggregate multiple payment items in the same token", () => {
@@ -391,27 +388,27 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         // WETH to seller
         {
           itemType: ItemType.ERC20,
           token: WETH_ADDRESS,
-          identifierOrCriteria: "0",
-          startAmount: "900000000000000000",
-          endAmount: "900000000000000000",
+          identifierOrCriteria: 0n,
+          startAmount: 900000000000000000n,
+          endAmount: 900000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         // WETH fee
         {
           itemType: ItemType.ERC20,
           token: WETH_ADDRESS,
-          identifierOrCriteria: "0",
-          startAmount: "100000000000000000",
-          endAmount: "100000000000000000",
+          identifierOrCriteria: 0n,
+          startAmount: 100000000000000000n,
+          endAmount: 100000000000000000n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -424,7 +421,7 @@ describe("Orders: privateListings", () => {
       expect(counterOrder.parameters.offer).toHaveLength(1)
       expect(counterOrder.parameters.offer[0].token).toBe(WETH_ADDRESS)
       expect(counterOrder.parameters.offer[0].startAmount).toBe(
-        "1000000000000000000",
+        1000000000000000000n,
       )
     })
   })
@@ -432,12 +429,12 @@ describe("Orders: privateListings", () => {
   describe("getPrivateListingConsiderations", () => {
     test("stamps the private-sale recipient onto every offer item, preserving order and fields", () => {
       const offer: CreateInputItem[] = [
-        { itemType: ItemType.ERC721, token: NFT_CONTRACT, identifier: "1" },
+        { itemType: ItemType.ERC721, token: NFT_CONTRACT, identifier: 1n },
         {
           itemType: ItemType.ERC1155,
           token: NFT_CONTRACT,
-          identifier: "2",
-          amount: "5",
+          identifier: 2n,
+          amount: 5n,
         },
       ]
 
@@ -445,14 +442,14 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifier: "1",
+          identifier: 1n,
           recipient: TAKER_ADDRESS,
         },
         {
           itemType: ItemType.ERC1155,
           token: NFT_CONTRACT,
-          identifier: "2",
-          amount: "5",
+          identifier: 2n,
+          amount: 5n,
           recipient: TAKER_ADDRESS,
         },
       ])
@@ -469,25 +466,25 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "1000000000000000000",
-          endAmount: "1000000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 1000000000000000000n,
+          endAmount: 1000000000000000000n,
           recipient: SELLER_ADDRESS,
         },
         {
           itemType: ItemType.NATIVE,
-          token: ZeroAddress,
-          identifierOrCriteria: "0",
-          startAmount: "100000000000000000",
-          endAmount: "100000000000000000",
+          token: zeroAddress,
+          identifierOrCriteria: 0n,
+          startAmount: 100000000000000000n,
+          endAmount: 100000000000000000n,
           recipient: FEE_RECIPIENT,
         },
       ])
@@ -495,17 +492,17 @@ describe("Orders: privateListings", () => {
       expect(getPrivateListingFulfillments(order)).toEqual([
         // The offered NFT against the consideration item going to the taker.
         {
-          offerComponents: [{ orderIndex: 0, itemIndex: 0 }],
-          considerationComponents: [{ orderIndex: 0, itemIndex: 0 }],
+          offerComponents: [{ orderIndex: 0n, itemIndex: 0n }],
+          considerationComponents: [{ orderIndex: 0n, itemIndex: 0n }],
         },
         // Payment and fee both come from the counter order's single offer item.
         {
-          offerComponents: [{ orderIndex: 1, itemIndex: 0 }],
-          considerationComponents: [{ orderIndex: 0, itemIndex: 1 }],
+          offerComponents: [{ orderIndex: 1n, itemIndex: 0n }],
+          considerationComponents: [{ orderIndex: 0n, itemIndex: 1n }],
         },
         {
-          offerComponents: [{ orderIndex: 1, itemIndex: 0 }],
-          considerationComponents: [{ orderIndex: 0, itemIndex: 2 }],
+          offerComponents: [{ orderIndex: 1n, itemIndex: 0n }],
+          considerationComponents: [{ orderIndex: 0n, itemIndex: 2n }],
         },
       ])
     })
@@ -515,17 +512,17 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "1",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 1n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
       ])
 
       expect(getPrivateListingFulfillments(order)).toEqual([
         {
-          offerComponents: [{ orderIndex: 0, itemIndex: 0 }],
-          considerationComponents: [{ orderIndex: 0, itemIndex: 0 }],
+          offerComponents: [{ orderIndex: 0n, itemIndex: 0n }],
+          considerationComponents: [{ orderIndex: 0n, itemIndex: 0n }],
         },
       ])
     })
@@ -536,9 +533,9 @@ describe("Orders: privateListings", () => {
         {
           itemType: ItemType.ERC721,
           token: NFT_CONTRACT,
-          identifierOrCriteria: "999",
-          startAmount: "1",
-          endAmount: "1",
+          identifierOrCriteria: 999n,
+          startAmount: 1n,
+          endAmount: 1n,
           recipient: TAKER_ADDRESS,
         },
       ])

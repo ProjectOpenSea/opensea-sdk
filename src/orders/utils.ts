@@ -1,4 +1,4 @@
-import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js/lib/constants"
+import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
 import { API_V2_PREFIX } from "../api/apiPaths"
 import { type Chain, OrderSide } from "../types"
 import { getSeaportAddress } from "../utils"

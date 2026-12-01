@@ -1,11 +1,16 @@
 import type {
   ConsiderationInputItem,
   CreateInputItem,
+  CreateOrderInput,
   OrderComponents,
-} from "@opensea/seaport-js/lib/types"
+} from "@opensea/seaport-js"
 import type { CollectionOffer, Listing, NFT, Offer } from "../api/types"
 import { INVERSE_BASIS_POINT, ZERO_ADDRESS } from "../constants"
-import { executeApprovalsAndGetOrderComponents } from "../orders/orderUseCase"
+import {
+  APPROVAL_RECEIPT_OPTIONS,
+  executeApprovalsAndGetOrderComponents,
+} from "../orders/orderUseCase"
+import { orderToJson, toAddress } from "../orders/seaport"
 import type { ProtocolData } from "../orders/types"
 import {
   type Amount,
@@ -62,10 +67,17 @@ export interface BulkOrderResult<T extends Listing | Offer = Listing | Offer> {
  * generated salt carries the domain tag (the first four bytes of
  * `keccak256(domain)`) used for onchain attribution. Any defined value,
  * including `0`, suppresses both. So an omitted salt has to stay omitted all
- * the way through, and an explicit `0` has to survive as `"0"`.
+ * the way through, and an explicit `0` has to survive as `0n`.
  */
-function normalizeSalt(salt: Amount | undefined): string | undefined {
-  return salt !== undefined ? BigInt(salt).toString() : undefined
+function normalizeSalt(salt: Amount | undefined): bigint | undefined {
+  return salt !== undefined ? BigInt(salt) : undefined
+}
+
+/** An end time in seconds, defaulting to a month from now. */
+function toEndTime(expirationTime: Amount | undefined): bigint {
+  return expirationTime !== undefined
+    ? BigInt(expirationTime)
+    : BigInt(oneMonthFromNowInSeconds())
 }
 
 /**
@@ -85,8 +97,8 @@ export class OrdersManager {
   private getAmountWithBasisPointsApplied(
     amount: bigint,
     basisPoints: bigint,
-  ): string {
-    return ((amount * basisPoints) / INVERSE_BASIS_POINT).toString()
+  ): bigint {
+    return (amount * basisPoints) / INVERSE_BASIS_POINT
   }
 
   private isNotMarketplaceFee(fee: Fee): boolean {
@@ -100,14 +112,21 @@ export class OrdersManager {
     nfts: NFT[],
     quantities: bigint[] = [],
   ): CreateInputItem[] {
-    return nfts.map((nft, index) => ({
-      itemType: getAssetItemType(
-        nft.tokenStandard.toUpperCase() as TokenStandard,
-      ),
-      token: remapSharedStorefrontAddress(nft.contract),
-      identifier: nft.identifier ?? undefined,
-      amount: quantities[index]?.toString() ?? "1",
-    }))
+    return nfts.map((nft, index) => {
+      if (nft.identifier == null || nft.identifier === "") {
+        throw new Error(
+          `NFT ${nft.contract} in collection ${nft.collection} has no token identifier, so it cannot be listed or offered on.`,
+        )
+      }
+      return {
+        itemType: getAssetItemType(
+          nft.tokenStandard.toUpperCase() as TokenStandard,
+        ),
+        token: toAddress(remapSharedStorefrontAddress(nft.contract)),
+        identifier: BigInt(nft.identifier),
+        amount: quantities[index] ?? 1n,
+      }
+    }) as CreateInputItem[]
   }
 
   private resolveOfferPaymentToken(collection: OpenSeaCollection): string {
@@ -150,9 +169,9 @@ export class OrdersManager {
 
     const getConsiderationItem = (basisPoints: bigint, recipient?: string) => {
       return {
-        token: paymentTokenAddress,
+        token: toAddress(paymentTokenAddress),
         amount: this.getAmountWithBasisPointsApplied(amount, basisPoints),
-        recipient,
+        recipient: recipient === undefined ? undefined : toAddress(recipient),
       }
     }
 
@@ -358,16 +377,15 @@ export class OrdersManager {
       {
         offer: offerAssetItems,
         consideration: considerationFeeItems,
-        startTime: listingTime?.toString(),
-        endTime:
-          expirationTime?.toString() ?? oneMonthFromNowInSeconds().toString(),
-        zone,
+        startTime: listingTime !== undefined ? BigInt(listingTime) : undefined,
+        endTime: toEndTime(expirationTime),
+        zone: toAddress(zone),
         domain,
         salt: normalizeSalt(salt),
         restrictedByZone: zone !== ZERO_ADDRESS,
         allowPartialFills: true,
       },
-      accountAddress,
+      { account: toAddress(accountAddress) },
     )
   }
 
@@ -483,22 +501,19 @@ export class OrdersManager {
       {
         offer: [
           {
-            token: paymentTokenAddress,
-            amount: basePrice.toString(),
+            token: toAddress(paymentTokenAddress),
+            amount: basePrice,
           },
         ],
         consideration: [...considerationAssetItems, ...considerationFeeItems],
-        endTime:
-          expirationTime !== undefined
-            ? BigInt(expirationTime).toString()
-            : oneMonthFromNowInSeconds().toString(),
-        zone,
+        endTime: toEndTime(expirationTime),
+        zone: toAddress(zone),
         domain,
         salt: normalizeSalt(salt),
         restrictedByZone: zone !== ZERO_ADDRESS,
         allowPartialFills: true,
       },
-      accountAddress,
+      { account: toAddress(accountAddress) },
     )
   }
 
@@ -591,11 +606,11 @@ export class OrdersManager {
       expirationTime,
       zone,
     })
-    const order = await useCase.executeAllActions()
+    const order = await useCase.executeAllActions(APPROVAL_RECEIPT_OPTIONS)
 
     return this.context.api.orders.postOffer(
-      order,
-      this.context.seaport.contract.target as string,
+      orderToJson(order),
+      this.context.seaport.seaportAddress,
     )
   }
 
@@ -657,11 +672,11 @@ export class OrdersManager {
       includeOptionalCreatorFees,
       zone,
     })
-    const order = await useCase.executeAllActions()
+    const order = await useCase.executeAllActions(APPROVAL_RECEIPT_OPTIONS)
 
     return this.context.api.orders.postListing(
-      order,
-      this.context.seaport.contract.target as string,
+      orderToJson(order),
+      this.context.seaport.seaportAddress,
     )
   }
 
@@ -824,25 +839,26 @@ export class OrdersManager {
       return {
         offer: offerAssetItems,
         consideration: considerationFeeItems,
-        startTime: listingTime?.toString(),
-        endTime:
-          expirationTime?.toString() ?? oneMonthFromNowInSeconds().toString(),
-        zone: metadata.zone,
+        startTime: listingTime !== undefined ? BigInt(listingTime) : undefined,
+        endTime: toEndTime(expirationTime),
+        zone: toAddress(metadata.zone),
         domain: metadata.domain,
         salt: normalizeSalt(metadata.salt),
         restrictedByZone: metadata.zone !== ZERO_ADDRESS,
         allowPartialFills: true,
-      }
+      } satisfies CreateOrderInput
     })
 
     const resolvedInputs = await Promise.all(createOrderInputsForSeaport)
 
     const { executeAllActions } = await this.context.seaport.createBulkOrders(
       resolvedInputs,
-      accountAddress,
+      { account: toAddress(accountAddress) },
     )
 
-    const orders = await executeAllActions()
+    const orders = (await executeAllActions(APPROVAL_RECEIPT_OPTIONS)).map(
+      orderToJson,
+    )
 
     return this.submitBulkSignedOrders({
       orders,
@@ -850,7 +866,7 @@ export class OrdersManager {
       post: order =>
         this.context.api.orders.postListing(
           order,
-          this.context.seaport.contract.target as string,
+          this.context.seaport.seaportAddress,
         ),
       continueOnError,
       onProgress,
@@ -984,21 +1000,18 @@ export class OrdersManager {
         return {
           offer: [
             {
-              token: metadata.paymentTokenAddress,
-              amount: basePrice.toString(),
+              token: toAddress(metadata.paymentTokenAddress),
+              amount: basePrice,
             },
           ],
           consideration: [...considerationAssetItems, ...considerationFeeItems],
-          endTime:
-            metadata.expirationTime !== undefined
-              ? BigInt(metadata.expirationTime).toString()
-              : oneMonthFromNowInSeconds().toString(),
-          zone: metadata.zone,
+          endTime: toEndTime(metadata.expirationTime),
+          zone: toAddress(metadata.zone),
           domain: metadata.domain,
           salt: normalizeSalt(metadata.salt),
           restrictedByZone: metadata.zone !== ZERO_ADDRESS,
           allowPartialFills: true,
-        }
+        } satisfies CreateOrderInput
       })
     })
 
@@ -1006,10 +1019,12 @@ export class OrdersManager {
 
     const { executeAllActions } = await this.context.seaport.createBulkOrders(
       resolvedInputs,
-      accountAddress,
+      { account: toAddress(accountAddress) },
     )
 
-    const orders = await executeAllActions()
+    const orders = (await executeAllActions(APPROVAL_RECEIPT_OPTIONS)).map(
+      orderToJson,
+    )
 
     return this.submitBulkSignedOrders({
       orders,
@@ -1017,7 +1032,7 @@ export class OrdersManager {
       post: order =>
         this.context.api.orders.postOffer(
           order,
-          this.context.seaport.contract.target as string,
+          this.context.seaport.seaportAddress,
         ),
       continueOnError,
       onProgress,
@@ -1086,12 +1101,15 @@ export class OrdersManager {
       numericTraits,
     )
     const item = buildOfferResult.partialParameters.consideration[0]
+    // The API returns a criteria item (ERC721_WITH_CRITERIA or
+    // ERC1155_WITH_CRITERIA, with the criteria root as its identifier), which
+    // seaport-js passes through unchanged as an item with an identifier.
     const convertedConsiderationItem = {
       itemType: item.itemType,
-      token: item.token,
-      identifier: item.identifierOrCriteria,
-      amount: item.startAmount,
-    }
+      token: toAddress(item.token),
+      identifier: BigInt(item.identifierOrCriteria),
+      amount: BigInt(item.startAmount),
+    } as unknown as ConsiderationInputItem
 
     const { basePrice } = await this.getPriceParametersCallback(
       OrderSide.OFFER,
@@ -1109,18 +1127,16 @@ export class OrdersManager {
       ...considerationFeeItems,
     ]
 
-    const payload = {
-      offerer: accountAddress,
+    const payload: CreateOrderInput = {
       offer: [
         {
-          token: paymentTokenAddress,
-          amount: basePrice.toString(),
+          token: toAddress(paymentTokenAddress),
+          amount: basePrice,
         },
       ],
       consideration: considerationItems,
-      endTime:
-        expirationTime?.toString() ?? oneMonthFromNowInSeconds().toString(),
-      zone: buildOfferResult.partialParameters.zone,
+      endTime: toEndTime(expirationTime),
+      zone: toAddress(buildOfferResult.partialParameters.zone),
       domain,
       salt: normalizeSalt(salt),
       restrictedByZone: true,
@@ -1129,12 +1145,12 @@ export class OrdersManager {
 
     const { executeAllActions } = await this.context.seaport.createOrder(
       payload,
-      accountAddress,
+      { account: toAddress(accountAddress) },
     )
-    const order = await executeAllActions()
+    const order = await executeAllActions(APPROVAL_RECEIPT_OPTIONS)
 
     return this.context.api.offers.postCollectionOffer(
-      order,
+      orderToJson(order),
       collectionSlug,
       traitType,
       traitValue,

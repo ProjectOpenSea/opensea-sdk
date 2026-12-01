@@ -57,14 +57,6 @@ export enum EventType {
    */
   UnwrapNative = "UnwrapWeth",
   /**
-   * @deprecated Use {@link EventType.WrapNative}. Same event, same string value.
-   */
-  WrapEth = "WrapEth",
-  /**
-   * @deprecated Use {@link EventType.UnwrapNative}. Same event, same string value.
-   */
-  UnwrapWeth = "UnwrapWeth",
-  /**
    * Emitted when fulfilling a public or private order.
    */
   MatchOrders = "MatchOrders",

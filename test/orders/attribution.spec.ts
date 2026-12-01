@@ -1,4 +1,4 @@
-import { keccak256, toUtf8Bytes } from "ethers"
+import { keccak256, stringToBytes } from "viem"
 import { describe, expect, test } from "vitest"
 import { appendCalldataSuffix } from "../../src/orders/attribution"
 
@@ -14,7 +14,7 @@ describe("appendCalldataSuffix", () => {
   })
 
   test("the suffix the API sends is the api.opensea.io domain hash", () => {
-    expect(keccak256(toUtf8Bytes("api.opensea.io")).slice(0, 10)).toBe(
+    expect(keccak256(stringToBytes("api.opensea.io")).slice(0, 10)).toBe(
       API_SUFFIX,
     )
   })

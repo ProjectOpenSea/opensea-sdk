@@ -1,4 +1,4 @@
-import { parseEther } from "ethers"
+import { parseEther } from "viem"
 import { beforeAll, describe, expect, test } from "vitest"
 import { requireFixtureReady, wethAsset } from "../utils/fixture"
 import {

@@ -31,7 +31,13 @@ For anything it doesn't cover, call the generic `get` and `post` methods on `Ope
 
 Yes, since v10. Import from `@opensea/sdk/viem` and pass `{ publicClient }` for read-only use or `{ publicClient, walletClient }` to send transactions. The [quick start](quick-start.md) has full examples.
 
-ethers still ends up in `node_modules` with the viem entry point. `@opensea/seaport-js` only accepts ethers signers and providers, so the SDK depends on ethers and wraps your viem clients in an ethers-compatible signer before calling Seaport. Your own code never has to import ethers.
+Since v15 the viem entry point does not need ethers at all. `@opensea/seaport-js` 6 is built on viem, so the SDK hands your clients to it as they are, whatever their transport. ethers is an optional peer dependency that only the ethers entry point (`@opensea/sdk`) uses, and you can leave it out of `node_modules`. In a browser bundle, import from `@opensea/sdk/viem` rather than the root entry: some bundlers try to resolve the ethers adapter's `require("ethers")` at build time even though it only runs for an ethers-backed `OpenSeaSDK`.
+
+Any viem transport works, including WebSocket and `custom(window.ethereum)`. The `walletClient` can be created without an `account`, as `createWalletClient({ transport: custom(window.ethereum) })` usually is: the SDK then acts for the `accountAddress` each call names, if the wallet exposes it.
+
+## Do ethers users need viem?
+
+Yes, as an installed package. `@opensea/seaport-js` runs on viem, so `viem` is a peer dependency of both entry points (npm 7 and later and pnpm install peers for you). Your code does not change: the ethers entry point still takes an ethers `Signer` or `JsonRpcProvider`, and sends every request through it.
 
 ## What changed in v10?
 

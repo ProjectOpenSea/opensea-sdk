@@ -1,4 +1,4 @@
-import { SeaportABI } from "@opensea/seaport-js/lib/abi/Seaport"
+import { seaportAbi } from "@opensea/seaport-js/abi"
 import type {
   EvmTransactionRequest,
   EvmWalletAdapter,
@@ -53,7 +53,7 @@ const erc = new ethers.Interface([
   "function allowance(address,address) view returns (uint256)",
   "function getCounter(address) view returns (uint256)",
 ])
-const seaportInterface = new ethers.Interface(SeaportABI)
+const seaportInterface = new ethers.Interface(seaportAbi)
 
 /** Answers the reads seaport-js and the SDK make, and fails loudly on anything else. */
 class StubProvider extends JsonRpcProvider {
@@ -73,12 +73,38 @@ class StubProvider extends JsonRpcProvider {
   private answer({ method, params }: JsonRpcPayload): unknown {
     const args = (params ?? []) as Array<Record<string, string>>
     switch (method) {
+      case "eth_chainId":
+        return `0x${CHAIN_ID.toString(16)}`
       case "eth_blockNumber":
         return "0x10"
+      // seaport-js estimates gas before it sends a transaction.
+      case "eth_estimateGas":
+        return "0x5208"
       case "eth_call":
         return this.ethCall(args[0].data)
+      // viem reads the transaction before polling for its receipt.
       case "eth_getTransactionByHash":
-        return null
+        return {
+          hash: args[0],
+          blockHash: `0x${"cd".repeat(32)}`,
+          blockNumber: "0x10",
+          transactionIndex: "0x0",
+          from: this.owner,
+          to: SEAPORT,
+          nonce: "0x0",
+          gas: "0x5208",
+          gasPrice: "0x1",
+          maxFeePerGas: "0x1",
+          maxPriorityFeePerGas: "0x1",
+          input: "0x",
+          value: "0x0",
+          type: "0x2",
+          chainId: "0x1",
+          v: "0x0",
+          r: `0x${"11".repeat(32)}`,
+          s: `0x${"22".repeat(32)}`,
+          yParity: "0x0",
+        }
       case "eth_getTransactionReceipt":
         return {
           transactionHash: args[0],
@@ -261,9 +287,11 @@ describe("OpenSeaSDK with walletAdapterToEthersSigner", () => {
     const [request] = typedData
     expect(request.primaryType).toBe("OrderComponents")
     expect(request.domain.verifyingContract).toBe(SEAPORT)
+    // viem lowercases typed-data addresses and the SDK checksums them again,
+    // so the adapter sees the checksummed form of the lowercase WETH constant.
     expect(request.message.offer).toEqual([
       expect.objectContaining({
-        token: WETH,
+        token: ethers.getAddress(WETH),
         startAmount: (4n * 10n ** 17n).toString(),
       }),
     ])

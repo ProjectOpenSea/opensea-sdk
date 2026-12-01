@@ -4,17 +4,24 @@ import {
   Chain,
   OpenSeaSDK,
   type ResolveAccountResponse,
-} from "@opensea/sdk"
-import { ethers } from "ethers"
+} from "@opensea/sdk/viem"
+import { createPublicClient, http } from "viem"
+import { mainnet } from "viem/chains"
 
 // The API uses snake_case; the SDK converts response keys to camelCase.
 // @opensea/api-types describes the wire format, so its types are snake_case.
 async function main(): Promise<void> {
-  const provider = new ethers.JsonRpcProvider("https://mainnet.base.org")
-  const sdk = new OpenSeaSDK(provider, {
-    chain: Chain.Mainnet,
-    apiKey: "YOUR_API_KEY",
+  const publicClient = createPublicClient({
+    chain: mainnet,
+    transport: http(),
   })
+  const sdk = new OpenSeaSDK(
+    { publicClient },
+    {
+      chain: Chain.Mainnet,
+      apiKey: "YOUR_API_KEY",
+    },
+  )
 
   // Wrong. This compiles, because AccountResolveResponse's only required
   // property (`address`) has no underscore, but every snake_case field reads

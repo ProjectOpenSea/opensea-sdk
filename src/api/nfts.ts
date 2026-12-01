@@ -29,6 +29,7 @@ import {
   type GetNFTsByAccountOptions,
   type GetNFTsByGroupArgs,
   type GetNFTsByGroupResponse,
+  type ListAccountNFTsResponse,
   type ListNFTsResponse,
   type NFTOwnersArgs,
   type NftAnalyticsResponse,
@@ -105,8 +106,8 @@ export class NFTsAPI {
     next: string | undefined = undefined,
     chain = this.chain,
     options?: GetNFTsByAccountOptions,
-  ): Promise<ListNFTsResponse> {
-    const response = await this.fetcher.get<ListNFTsResponse>(
+  ): Promise<ListAccountNFTsResponse> {
+    const response = await this.fetcher.get<ListAccountNFTsResponse>(
       getListNFTsByAccountPath(chain, address),
       {
         limit,

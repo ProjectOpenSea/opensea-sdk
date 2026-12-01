@@ -1,4 +1,4 @@
-import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js/lib/constants"
+import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
 import {
   ALTERNATE_CONDUIT_ADDRESS,
   ALTERNATE_CONDUIT_KEY,

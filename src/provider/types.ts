@@ -28,6 +28,11 @@ export interface OpenSeaSigner {
     },
     types: Record<string, Array<{ name: string; type: string }>>,
     value: Record<string, unknown>,
+    /**
+     * The account to sign as. A wallet that holds several accounts (a viem wallet client
+     * without a hoisted `account`) signs as this one; a single-account signer refuses any other.
+     */
+    from?: string,
   ): Promise<string>
 }
 
@@ -56,6 +61,11 @@ export interface ContractCaller {
     functionName: string
     args: unknown[]
     value?: bigint
+    /**
+     * The account to send from. A wallet that holds several accounts (a viem wallet client
+     * without a hoisted `account`) sends from this one.
+     */
+    from?: string
     overrides?: Record<string, unknown>
   }): Promise<TransactionResponse>
 

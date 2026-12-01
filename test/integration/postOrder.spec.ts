@@ -1,4 +1,4 @@
-import { parseEther } from "ethers"
+import { parseEther } from "viem"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import type { Chain } from "../../src/types"
 import { OFFER_AMOUNT } from "../utils/env"

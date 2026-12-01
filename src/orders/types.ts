@@ -2,9 +2,58 @@ import type {
   FulfillListingResponse as ApiFulfillListingResponse,
   FulfillmentData as ApiFulfillmentData,
 } from "@opensea/api-types"
-import type { OrderWithCounter } from "@opensea/seaport-js/lib/types"
+import type {
+  ItemType,
+  OrderType as SeaportOrderType,
+} from "@opensea/seaport-js"
 import type { OpenSeaAccount, OrderSide } from "../types"
 import type { Camelize } from "../utils/case"
+
+/**
+ * A number in an order as the SDK accepts it. Orders from the OpenSea API carry
+ * decimal strings, and orders the SDK creates are returned that way too.
+ */
+export type OrderNumberish = string | number | bigint
+
+/** A Seaport offer item in the JSON shape the OpenSea API uses. */
+export type OfferItem = {
+  itemType: ItemType
+  token: string
+  identifierOrCriteria: string
+  startAmount: string
+  endAmount: string
+}
+
+/** A Seaport consideration item in the JSON shape the OpenSea API uses. */
+export type ConsiderationItem = OfferItem & {
+  recipient: string
+}
+
+/**
+ * Seaport order components in the JSON shape the OpenSea API uses, as found on
+ * `protocolData.parameters`. The SDK converts them to seaport-js's bigint types
+ * only where it calls seaport-js, so this keeps the shape SDK 14 exposed.
+ */
+export type OrderComponents = {
+  offerer: string
+  zone: string
+  offer: OfferItem[]
+  consideration: ConsiderationItem[]
+  orderType: SeaportOrderType
+  startTime: OrderNumberish
+  endTime: OrderNumberish
+  zoneHash: string
+  salt: string
+  conduitKey: string
+  totalOriginalConsiderationItems: OrderNumberish
+  counter: OrderNumberish
+}
+
+/** A signed Seaport order in the JSON shape the OpenSea API uses. */
+export type OrderWithCounter = {
+  parameters: OrderComponents
+  signature: string
+}
 
 // Protocol data
 type OrderProtocolToProtocolData = {

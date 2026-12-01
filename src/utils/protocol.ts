@@ -1,8 +1,8 @@
-import type { Seaport } from "@opensea/seaport-js"
 import {
   CROSS_CHAIN_SEAPORT_V1_6_ADDRESS,
   ItemType,
-} from "@opensea/seaport-js/lib/constants"
+  type Seaport,
+} from "@opensea/seaport-js"
 import {
   ALTERNATE_SEAPORT_V1_6_ADDRESS,
   SHARED_STOREFRONT_ADDRESSES,

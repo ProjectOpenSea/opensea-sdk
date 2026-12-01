@@ -2,14 +2,14 @@ import type {
   CreateOrderAction,
   OrderComponents,
   OrderUseCase,
-} from "@opensea/seaport-js/lib/types"
-import { ZeroAddress, ZeroHash } from "ethers"
+} from "@opensea/seaport-js"
+import { zeroAddress, zeroHash } from "viem"
 import { describe, expect, test, vi } from "vitest"
 import { executeApprovalsAndGetOrderComponents } from "../../src/orders/orderUseCase"
 
 const orderComponents = {
   offerer: "0x1111111111111111111111111111111111111111",
-  zone: ZeroAddress,
+  zone: zeroAddress,
   offer: [
     {
       itemType: 2,
@@ -32,12 +32,12 @@ const orderComponents = {
   orderType: 2,
   startTime: "0",
   endTime: "1000000000000",
-  zoneHash: ZeroHash,
+  zoneHash: zeroHash,
   // seaport-js emits salt as padded hex. It now reaches the caller untouched,
   // because the components come straight from _formatOrder rather than from a
   // typed-data payload that would have rendered it as decimal.
   salt: "0x000000000000000000000000000000000000000000000000f1a2b3c400003039",
-  conduitKey: ZeroHash,
+  conduitKey: zeroHash,
   counter: "7",
   totalOriginalConsiderationItems: 1,
 } as unknown as OrderComponents
@@ -93,6 +93,8 @@ describe("orders: executeApprovalsAndGetOrderComponents", () => {
     await executeApprovalsAndGetOrderComponents(useCase)
 
     expect(executeApprovals).toHaveBeenCalledTimes(1)
+    // A 30 minute receipt timeout rather than viem's three minute default.
+    expect(executeApprovals).toHaveBeenCalledWith({ timeout: 30 * 60 * 1000 })
   })
 
   test("never requests a signature", async () => {

@@ -1,7 +1,6 @@
 import EventEmitter = require("node:events")
 
 import type { Seaport } from "@opensea/seaport-js"
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
 import { OpenSeaAPI } from "../api/api"
 import type {
   CollectionOffer,
@@ -11,7 +10,7 @@ import type {
   RequestInstantApiKeyResponse,
 } from "../api/types"
 import { ZERO_ADDRESS } from "../constants"
-import type { OrderV2 } from "../orders/types"
+import type { OrderComponents, OrderV2 } from "../orders/types"
 import type { ContractCaller, OpenSeaWallet } from "../provider/types"
 import type {
   Amount,
@@ -201,40 +200,6 @@ export class BaseOpenSeaSDK {
     accountAddress: string
   }) {
     return this._tokensManager.unwrapNative(options)
-  }
-
-  /**
-   * @deprecated Use {@link OpenSeaSDK.wrapNative}, which takes `amount` instead of `amountInEth`
-   * and works the same on every chain.
-   * @param options
-   * @param options.amountInEth Amount of the native token to wrap
-   * @param options.accountAddress Address of the wallet holding the native token
-   */
-  public async wrapEth({
-    amountInEth,
-    accountAddress,
-  }: {
-    amountInEth: Amount
-    accountAddress: string
-  }) {
-    return this.wrapNative({ amount: amountInEth, accountAddress })
-  }
-
-  /**
-   * @deprecated Use {@link OpenSeaSDK.unwrapNative}, which takes `amount` instead of `amountInEth`
-   * and works the same on every chain.
-   * @param options
-   * @param options.amountInEth Amount of the wrapped native token to unwrap
-   * @param options.accountAddress Address of the wallet holding the wrapped native token
-   */
-  public async unwrapWeth({
-    amountInEth,
-    accountAddress,
-  }: {
-    amountInEth: Amount
-    accountAddress: string
-  }) {
-    return this.unwrapNative({ amount: amountInEth, accountAddress })
   }
 
   // ─── Order Creation ────────────────────────────────────────────────
@@ -552,6 +517,16 @@ export class BaseOpenSeaSDK {
    * The API refuses this for a recently created order ("Orders created recently must be
    * cancelled onchain"); cancel it onchain with {@link BaseOpenSeaSDK.cancelOrder | cancelOrder}
    * instead. The thrown error names `cancelOrder` when that happens.
+   *
+   * @param protocolAddress The Seaport address for the order.
+   * @param orderHash The order hash, or external identifier, of the order.
+   * @param chain The chain where the order is located.
+   * @param offererSignature An EIP-712 `OrderHash` signature from the order's offerer.
+   * @param useSignerToDeriveOffererSignature Sign the `OrderHash` with the SDK's signer or wallet client.
+   * @param accountAddress The order's offerer, which signs when `useSignerToDeriveOffererSignature`
+   *                       is set. Defaults to the wallet's account, or the first address an
+   *                       account-less viem wallet client exposes. When given, it must be
+   *                       available through the wallet.
    */
   public async offchainCancelOrder(
     protocolAddress: string,
@@ -559,6 +534,7 @@ export class BaseOpenSeaSDK {
     chain: Chain = this.chain,
     offererSignature?: string,
     useSignerToDeriveOffererSignature?: boolean,
+    accountAddress?: string,
   ) {
     return this._cancellationManager.offchainCancelOrder(
       protocolAddress,
@@ -566,6 +542,7 @@ export class BaseOpenSeaSDK {
       chain,
       offererSignature,
       useSignerToDeriveOffererSignature,
+      accountAddress,
     )
   }
 

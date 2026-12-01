@@ -1,13 +1,13 @@
-import { ethers } from "ethers"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { describe, expect, test } from "vitest"
 import { TokenStandard } from "../../src/types"
 import { BAYC_CONTRACT_ADDRESS } from "../utils/constants"
 import { sdk } from "../utils/sdk"
 
 describe("SDK: bulkTransfer", () => {
-  const wallet = ethers.Wallet.createRandom()
+  const wallet = privateKeyToAccount(generatePrivateKey())
   const accountAddress = wallet.address
-  const recipientAddress = ethers.Wallet.createRandom().address
+  const recipientAddress = privateKeyToAccount(generatePrivateKey()).address
 
   test("Should throw an error when using bulkTransfer without wallet", async () => {
     const expectedErrorMessage = `Specified accountAddress is not available through wallet or provider: ${accountAddress}`
@@ -170,7 +170,7 @@ describe("SDK: bulkTransfer", () => {
 })
 
 describe("SDK: batchApproveAssets", () => {
-  const wallet = ethers.Wallet.createRandom()
+  const wallet = privateKeyToAccount(generatePrivateKey())
   const accountAddress = wallet.address
 
   test("Should throw an error when using batchApproveAssets without wallet", async () => {

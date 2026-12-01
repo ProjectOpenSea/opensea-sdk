@@ -2,7 +2,17 @@ import type {
   CreateOrderAction,
   OrderComponents,
   OrderUseCase,
-} from "@opensea/seaport-js/lib/types"
+  ReceiptOptions,
+} from "@opensea/seaport-js"
+
+/**
+ * How long seaport-js waits for each approval's receipt. viem's default is three minutes, and a
+ * user who is slow to confirm in their wallet, or a congested chain, can take longer. 14.x waited
+ * on ethers' `tx.wait()` with no timeout; thirty minutes keeps that tolerance while still ending.
+ */
+export const APPROVAL_RECEIPT_OPTIONS: ReceiptOptions = {
+  timeout: 30 * 60 * 1000,
+}
 
 /**
  * Run the approval transactions from a seaport-js create-order use case and
@@ -23,7 +33,7 @@ import type {
 export const executeApprovalsAndGetOrderComponents = async (
   useCase: OrderUseCase<CreateOrderAction>,
 ): Promise<OrderComponents> => {
-  await useCase.executeApprovals()
+  await useCase.executeApprovals(APPROVAL_RECEIPT_OPTIONS)
 
   const createAction = useCase.actions.find(action => action.type === "create")
   if (!createAction) {

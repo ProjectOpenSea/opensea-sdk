@@ -1,4 +1,4 @@
-import { parseEther } from "ethers"
+import { parseEther } from "viem"
 
 /**
  * Ceilings on what one order or wrap in the wallet specs may move. They hold

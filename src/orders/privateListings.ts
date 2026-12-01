@@ -1,14 +1,15 @@
-import { ItemType } from "@opensea/seaport-js/lib/constants"
-import type {
-  ConsiderationInputItem,
-  CreateInputItem,
-  MatchOrdersFulfillment,
-  Order,
-  OrderWithCounter,
-} from "@opensea/seaport-js/lib/types"
-import { isCurrencyItem } from "@opensea/seaport-js/lib/utils/item"
-import { generateRandomSalt } from "@opensea/seaport-js/lib/utils/order"
+import {
+  type ConsiderationInputItem,
+  type CreateInputItem,
+  generateRandomSalt,
+  ItemType,
+  isCurrencyItem,
+  type MatchOrdersFulfillment,
+  type Order,
+  type OrderWithCounter,
+} from "@opensea/seaport-js"
 import { ZERO_ADDRESS } from "../constants"
+import { toAddress } from "./seaport"
 
 /**
  * Compute the native currency (ETH) value required to fulfill a private listing.
@@ -28,7 +29,7 @@ export const computePrivateListingValue = (
         item.token.toLowerCase() === ZERO_ADDRESS.toLowerCase() &&
         item.itemType === ItemType.NATIVE,
     )
-    .reduce((sum, item) => sum + BigInt(item.startAmount), 0n)
+    .reduce((sum, item) => sum + item.startAmount, 0n)
 }
 
 export const getPrivateListingConsiderations = (
@@ -36,7 +37,7 @@ export const getPrivateListingConsiderations = (
   privateSaleRecipient: string,
 ): ConsiderationInputItem[] => {
   return offer.map(item => {
-    return { ...item, recipient: privateSaleRecipient }
+    return { ...item, recipient: toAddress(privateSaleRecipient) }
   })
 }
 
@@ -81,8 +82,8 @@ export const constructPrivateListingCounterOrder = (
 
   const { aggregatedStartAmount, aggregatedEndAmount } = paymentItems.reduce(
     ({ aggregatedStartAmount, aggregatedEndAmount }, item) => ({
-      aggregatedStartAmount: aggregatedStartAmount + BigInt(item.startAmount),
-      aggregatedEndAmount: aggregatedEndAmount + BigInt(item.endAmount),
+      aggregatedStartAmount: aggregatedStartAmount + item.startAmount,
+      aggregatedEndAmount: aggregatedEndAmount + item.endAmount,
     }),
     {
       aggregatedStartAmount: 0n,
@@ -93,7 +94,7 @@ export const constructPrivateListingCounterOrder = (
   const counterOrder: Order = {
     parameters: {
       ...order.parameters,
-      offerer: privateSaleRecipient,
+      offerer: toAddress(privateSaleRecipient),
       // Empty offer for zero-payment private listings, single aggregated item otherwise
       offer:
         paymentItems.length > 0
@@ -102,8 +103,8 @@ export const constructPrivateListingCounterOrder = (
                 itemType: paymentItems[0].itemType,
                 token: paymentItems[0].token,
                 identifierOrCriteria: paymentItems[0].identifierOrCriteria,
-                startAmount: aggregatedStartAmount.toString(),
-                endAmount: aggregatedEndAmount.toString(),
+                startAmount: aggregatedStartAmount,
+                endAmount: aggregatedEndAmount,
               },
             ]
           : [],
@@ -111,7 +112,7 @@ export const constructPrivateListingCounterOrder = (
       // the taker address to receive the desired items.
       consideration: [],
       salt: generateRandomSalt(),
-      totalOriginalConsiderationItems: 0,
+      totalOriginalConsiderationItems: 0n,
     },
     signature: "0x",
   }
@@ -143,14 +144,14 @@ export const getPrivateListingFulfillments = (
     nftRelatedFulfillments.push({
       offerComponents: [
         {
-          orderIndex: 0,
-          itemIndex: offerIndex,
+          orderIndex: 0n,
+          itemIndex: BigInt(offerIndex),
         },
       ],
       considerationComponents: [
         {
-          orderIndex: 0,
-          itemIndex: considerationIndex,
+          orderIndex: 0n,
+          itemIndex: BigInt(considerationIndex),
         },
       ],
     })
@@ -170,14 +171,14 @@ export const getPrivateListingFulfillments = (
       currencyRelatedFulfillments.push({
         offerComponents: [
           {
-            orderIndex: 1,
-            itemIndex: 0,
+            orderIndex: 1n,
+            itemIndex: 0n,
           },
         ],
         considerationComponents: [
           {
-            orderIndex: 0,
-            itemIndex: considerationIndex,
+            orderIndex: 0n,
+            itemIndex: BigInt(considerationIndex),
           },
         ],
       })

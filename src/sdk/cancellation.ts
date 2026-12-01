@@ -1,6 +1,10 @@
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
 import type { Listing, Offer } from "../api/types"
-import type { OrderV2 } from "../orders/types"
+import {
+  toAddress,
+  toSeaportOrderComponents,
+  toSeaportOverrides,
+} from "../orders/seaport"
+import type { OrderComponents, OrderV2 } from "../orders/types"
 import { DEFAULT_SEAPORT_CONTRACT_ADDRESS } from "../orders/utils"
 import { type Chain, EventType } from "../types"
 import { checksumAddress } from "../utils/address"
@@ -302,11 +306,13 @@ export class CancellationManager {
   }): Promise<string> {
     const seaport = getSeaportInstance(protocolAddress, this.context.seaport)
 
-    const transaction = await seaport
-      .cancelOrders(orders, accountAddress, domain, overrides)
+    return seaport
+      .cancelOrders(orders.map(toSeaportOrderComponents), {
+        account: toAddress(accountAddress),
+        domain,
+        overrides: toSeaportOverrides(overrides, this.context.logger),
+      })
       .transact()
-
-    return transaction.hash
   }
 
   /**
@@ -317,6 +323,7 @@ export class CancellationManager {
     protocolAddress: string,
     orderHash: string,
     chain: Chain,
+    accountAddress?: string,
   ) {
     const chainId = getChainId(chain)
     const name = "Seaport"
@@ -333,6 +340,7 @@ export class CancellationManager {
       { chainId, name, version, verifyingContract: protocolAddress },
       { OrderHash: [{ name: "orderHash", type: "bytes32" }] },
       { orderHash },
+      accountAddress,
     )
   }
 
@@ -353,7 +361,11 @@ export class CancellationManager {
    *                         The signature must be a EIP-712 signature consisting of the order's Seaport contract's
    *                         name, version, address, and chain. The struct to sign is `OrderHash` containing a
    *                         single bytes32 field.
-   * @param useSignerToDeriveOffererSignature Derive the offererSignature from the Ethers signer passed into this sdk.
+   * @param useSignerToDeriveOffererSignature Derive the offererSignature from the signer or wallet client passed into this sdk.
+   * @param accountAddress The order's offerer, which signs when `useSignerToDeriveOffererSignature`
+   *                       is set. The signature is valid only from the offerer. Defaults to the
+   *                       wallet's account, or the first address an account-less viem wallet client
+   *                       exposes. When given, it must be available through the wallet.
    * @returns The response from the API.
    */
   async offchainCancelOrder(
@@ -362,12 +374,17 @@ export class CancellationManager {
     chain: Chain = this.context.chain,
     offererSignature?: string,
     useSignerToDeriveOffererSignature?: boolean,
+    accountAddress?: string,
   ) {
     if (useSignerToDeriveOffererSignature) {
+      if (accountAddress !== undefined) {
+        await this.context.requireAccountIsAvailable(accountAddress)
+      }
       offererSignature = await this.getOffererSignature(
         protocolAddress,
         orderHash,
         chain,
+        accountAddress,
       )
     }
     try {

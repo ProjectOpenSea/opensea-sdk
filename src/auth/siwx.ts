@@ -2,7 +2,7 @@ import type {
   OperationRequestBody,
   OperationResponse,
 } from "@opensea/api-types"
-import { getAddress } from "ethers"
+import { checksumAddress } from "../utils/address"
 import { type FetchImpl, fetchWith } from "../utils/fetchTransport"
 import type { AuthSigner } from "./types"
 
@@ -135,7 +135,7 @@ export function createSiwxMessage(options: CreateSiwxMessageOptions): string {
   })
 
   const formattedAddress =
-    accountType === "Ethereum" ? getAddress(address) : address
+    accountType === "Ethereum" ? checksumAddress(address) : address
   const origin = scheme ? `${scheme}://${domain}` : domain
   const statement = options.statement ? `${options.statement}\n` : ""
   const accountTypePrefix = accountType ? `${accountType} ` : ""

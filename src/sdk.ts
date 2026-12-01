@@ -1,19 +1,30 @@
 import { Seaport } from "@opensea/seaport-js"
-import type { JsonRpcProvider, Signer } from "ethers"
+import type { Address, Hex } from "viem"
 import { OpenSeaAPI } from "./api/api"
 import {
   createEthersContractCaller,
   createEthersWallet,
   getEthersAccounts,
 } from "./provider/ethers-adapter"
+import { createViemClientsFromEthers } from "./provider/ethers-to-viem"
 import type { EthersSignerOrProvider } from "./provider/ethers-types"
 import { BaseOpenSeaSDK } from "./sdk/base"
 import { Chain, type OpenSeaAPIConfig } from "./types"
 import {
+  getChainId,
   getDefaultConduit,
   getDefaultPaymentTokenDecimals,
   getSeaportAddress,
 } from "./utils/utils"
+
+/** The chain's EVM chain id, or undefined for a chain without one (Solana). */
+const evmChainId = (chain: Chain): number | undefined => {
+  try {
+    return Number(getChainId(chain))
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * The OpenSea SDK main class (ethers entry point).
@@ -42,25 +53,29 @@ export class OpenSeaSDK extends BaseOpenSeaSDK {
     apiConfig: OpenSeaAPIConfig = {},
     logger?: (arg: string) => void,
   ) {
-    // The ESM build's classes are the same objects at runtime; see EthersSignerOrProvider.
-    const runner = signerOrProvider as Signer | JsonRpcProvider
+    const runner = signerOrProvider
     apiConfig.chain ??= Chain.Mainnet
     const chain = apiConfig.chain
     const api = new OpenSeaAPI(apiConfig)
     const resolvedLogger = logger ?? ((arg: string) => arg)
 
-    const wallet = createEthersWallet(runner)
-    const contractCaller = createEthersContractCaller(runner)
+    const adapterOptions = { chainId: evmChainId(chain) }
+    const wallet = createEthersWallet(runner, adapterOptions)
+    const contractCaller = createEthersContractCaller(runner, adapterOptions)
 
     const defaultConduit = getDefaultConduit(chain)
     const seaportAddress = getSeaportAddress(chain)
-    const seaport = new Seaport(runner, {
+    // seaport-js takes viem clients. These ones send every request through
+    // the caller's ethers signer or provider.
+    const { publicClient, walletClient } =
+      createViemClientsFromEthers(signerOrProvider)
+    const seaport = new Seaport({
+      publicClient,
+      walletClient,
+      seaportAddress: seaportAddress as Address,
+      defaultConduitKey: defaultConduit.key as Hex,
       conduitKeyToConduit: {
-        [defaultConduit.key]: defaultConduit.address,
-      },
-      overrides: {
-        defaultConduitKey: defaultConduit.key,
-        contractAddress: seaportAddress,
+        [defaultConduit.key]: defaultConduit.address as Address,
       },
     })
 

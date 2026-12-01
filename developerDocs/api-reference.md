@@ -177,6 +177,9 @@ const { nfts, next } = await openseaSDK.api.nfts.getNFTsByAccount(
 );
 
 console.log(`Account owns ${nfts.length} NFTs`);
+for (const nft of nfts) {
+  console.log(`${nft.contract}:${nft.identifier} x${nft.quantityString}`);
+}
 ```
 
 **Parameters:**
@@ -189,7 +192,7 @@ console.log(`Account owns ${nfts.length} NFTs`);
 | `chain`   | Chain  | No       | The blockchain (defaults to SDK chain) |
 | `options` | object | No       | Non-pagination filters (see below)     |
 
-**Returns:** `ListNFTsResponse` with NFTs owned by the account.
+**Returns:** `ListAccountNFTsResponse`, whose `nfts` are `AccountNFT` items. Each item carries `quantity` and `quantityString`, the number of units the account holds: always 1 for ERC-721, and the balance for ERC-1155. `quantity` is a number capped at 2147483647, so read `quantityString` when an ERC-1155 balance can be larger. `AccountNFT` has only the fields this endpoint returns, so `creator`, `owners`, `rarity`, `animationUrl` and the other per-item detail from `getNFT` are not on it.
 
 `options.includeAutoHidden` also returns NFTs that were hidden automatically because a third party minted or sent them to this account, which is how airdropped and unsolicited items are kept out of the default response. It goes on the wire as `include_auto_hidden` and is left off entirely when unset.
 

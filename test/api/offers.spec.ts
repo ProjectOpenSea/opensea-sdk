@@ -1,4 +1,3 @@
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
 import { describe, expect, test, vi } from "vitest"
 import { OffersAPI } from "../../src/api/offers"
 import type {
@@ -8,7 +7,7 @@ import type {
   GetOffersResponse,
   Offer,
 } from "../../src/api/types"
-import type { ProtocolData } from "../../src/orders/types"
+import type { OrderComponents, ProtocolData } from "../../src/orders/types"
 import { Chain } from "../../src/types"
 import { createMockFetcher } from "../fixtures/fetcher"
 

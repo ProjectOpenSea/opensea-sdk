@@ -1,14 +1,21 @@
-import { Chain, OpenSeaSDK } from "@opensea/sdk"
-import { ethers } from "ethers"
+import { Chain, OpenSeaSDK } from "@opensea/sdk/viem"
+import { createPublicClient, http } from "viem"
+import { base } from "viem/chains"
 
 // Builds the ordered transactions to pay on one chain and mint a drop on
 // another.
 async function main(): Promise<void> {
-  const provider = new ethers.JsonRpcProvider("https://mainnet.base.org")
-  const sdk = new OpenSeaSDK(provider, {
-    chain: Chain.Base,
-    apiKey: "YOUR_API_KEY",
+  const publicClient = createPublicClient({
+    chain: base,
+    transport: http("https://mainnet.base.org"),
   })
+  const sdk = new OpenSeaSDK(
+    { publicClient },
+    {
+      chain: Chain.Base,
+      apiKey: "YOUR_API_KEY",
+    },
+  )
 
   const mint = await sdk.api.drops.buildCrossChainMintTransactions(
     "pyro-on-ape",

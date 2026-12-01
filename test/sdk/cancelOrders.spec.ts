@@ -1,9 +1,8 @@
-import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js/lib/constants"
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
-import { ethers } from "ethers"
+import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { describe, expect, test, vi } from "vitest"
 import { ALTERNATE_SEAPORT_V1_6_ADDRESS } from "../../src/constants"
-import type { OrderV2 } from "../../src/orders/types"
+import type { OrderComponents, OrderV2 } from "../../src/orders/types"
 import { DEFAULT_SEAPORT_CONTRACT_ADDRESS } from "../../src/orders/utils"
 import { CancellationManager } from "../../src/sdk/cancellation"
 import { EventType } from "../../src/types"
@@ -37,15 +36,15 @@ const buildMockOrderV2 = (): OrderV2 =>
         salt: "0",
         conduitKey:
           "0x0000000000000000000000000000000000000000000000000000000000000000",
-        totalOriginalConsiderationItems: 0,
-        counter: 0,
+        totalOriginalConsiderationItems: "0",
+        counter: "0",
       },
       signature: "0x",
     },
   }) as unknown as OrderV2
 
 describe("SDK: cancelOrders", () => {
-  const wallet = ethers.Wallet.createRandom()
+  const wallet = privateKeyToAccount(generatePrivateKey())
   const accountAddress = wallet.address
 
   test("Should throw an error when neither orders nor orderHashes is provided", async () => {
@@ -103,8 +102,8 @@ describe("SDK: cancelOrders", () => {
       salt: "0",
       conduitKey:
         "0x0000000000000000000000000000000000000000000000000000000000000000",
-      totalOriginalConsiderationItems: 0,
-      counter: 0,
+      totalOriginalConsiderationItems: "0",
+      counter: "0",
     }
 
     try {
@@ -170,8 +169,8 @@ describe("SDK: cancelOrders", () => {
           salt: "0",
           conduitKey:
             "0x0000000000000000000000000000000000000000000000000000000000000000",
-          totalOriginalConsiderationItems: 0,
-          counter: 0,
+          totalOriginalConsiderationItems: "0",
+          counter: "0",
         },
         signature: "0x",
       },
@@ -209,8 +208,8 @@ describe("SDK: cancelOrders", () => {
       salt: "0",
       conduitKey:
         "0x0000000000000000000000000000000000000000000000000000000000000000",
-      totalOriginalConsiderationItems: 0,
-      counter: 0,
+      totalOriginalConsiderationItems: "0",
+      counter: "0",
     }
 
     try {
@@ -267,8 +266,8 @@ describe("SDK: cancelOrders", () => {
             salt: "0",
             conduitKey:
               "0x0000000000000000000000000000000000000000000000000000000000000000",
-            totalOriginalConsiderationItems: 0,
-            counter: 0,
+            totalOriginalConsiderationItems: "0",
+            counter: "0",
           },
           signature: "0x",
         },
@@ -325,8 +324,8 @@ describe("SDK: cancelOrders", () => {
             salt: "0",
             conduitKey:
               "0x0000000000000000000000000000000000000000000000000000000000000000",
-            totalOriginalConsiderationItems: 0,
-            counter: 0,
+            totalOriginalConsiderationItems: "0",
+            counter: "0",
           },
           signature: "0x",
         },
@@ -370,8 +369,8 @@ describe("SDK: cancelOrders", () => {
             salt: "0",
             conduitKey:
               "0x0000000000000000000000000000000000000000000000000000000000000000",
-            totalOriginalConsiderationItems: 0,
-            counter: 0,
+            totalOriginalConsiderationItems: "0",
+            counter: "0",
           },
           signature: "0x",
         },
@@ -393,8 +392,8 @@ describe("SDK: cancelOrders", () => {
             salt: "0",
             conduitKey:
               "0x0000000000000000000000000000000000000000000000000000000000000000",
-            totalOriginalConsiderationItems: 0,
-            counter: 0,
+            totalOriginalConsiderationItems: "0",
+            counter: "0",
           },
           signature: "0x",
         },
@@ -422,7 +421,7 @@ describe("SDK: cancelOrders", () => {
 })
 
 describe("SDK: cancelOrder (singular)", () => {
-  const wallet = ethers.Wallet.createRandom()
+  const wallet = privateKeyToAccount(generatePrivateKey())
   const accountAddress = wallet.address
 
   test("Should throw an error when neither order nor orderHash is provided", async () => {
@@ -486,8 +485,8 @@ describe("SDK: cancelOrder (singular)", () => {
           salt: "0",
           conduitKey:
             "0x0000000000000000000000000000000000000000000000000000000000000000",
-          totalOriginalConsiderationItems: 0,
-          counter: 0,
+          totalOriginalConsiderationItems: "0",
+          counter: "0",
         },
         signature: "0x",
       },
@@ -512,7 +511,7 @@ describe("SDK: cancelOrder (singular)", () => {
   })
 
   test("Should return the transaction hash when cancelling an OrderV2", async () => {
-    const transact = vi.fn().mockResolvedValue({ hash: "0xcancelhash" })
+    const transact = vi.fn().mockResolvedValue("0xcancelhash")
     const mockSeaport = {
       cancelOrders: vi.fn().mockReturnValue({ transact }),
     }
@@ -535,7 +534,7 @@ describe("SDK: cancelOrder (singular)", () => {
   })
 
   test("Should return the transaction hash when cancelling by orderHash", async () => {
-    const transact = vi.fn().mockResolvedValue({ hash: "0xfetchedhash" })
+    const transact = vi.fn().mockResolvedValue("0xfetchedhash")
     const mockSeaport = {
       cancelOrders: vi.fn().mockReturnValue({ transact }),
     }

@@ -27,7 +27,8 @@ v10 exports these core types: `Amount` (`string | number | bigint`), `OpenSeaSig
 
 - Node.js 22.12.0 or higher
 - An OpenSea API key. Request one instantly with `curl -s -X POST https://api.opensea.io/api/v2/auth/keys | jq -r '.api_key'`, or create one at [opensea.io/settings/developer](https://opensea.io/settings/developer).
-- ethers.js (`JsonRpcProvider` / `Wallet`) or viem (`publicClient` / `walletClient`)
+- viem, installed in every case (`@opensea/seaport-js` runs on it)
+- viem (`publicClient` / `walletClient`) for `@opensea/sdk/viem`, or, for projects already on ethers, ethers.js v6 (`JsonRpcProvider` / `Wallet`) for the root entry point
 
 ## Features
 
@@ -43,6 +44,20 @@ v10 exports these core types: `Amount` (`string | number | bigint`), `OpenSeaSig
 
 ## Example usage
 
+### With viem
+
+```typescript
+import { createPublicClient, createWalletClient, http } from "viem";
+import { mainnet } from "viem/chains";
+import { OpenSeaSDK, Chain } from "@opensea/sdk/viem";
+
+const publicClient = createPublicClient({ chain: mainnet, transport: http() });
+const sdk = new OpenSeaSDK(
+  { publicClient },
+  { chain: Chain.Mainnet, apiKey: "your-api-key" },
+);
+```
+
 ### With ethers.js
 
 ```typescript
@@ -56,20 +71,6 @@ const sdk = new OpenSeaSDK(provider, {
   chain: Chain.Mainnet,
   apiKey: "your-api-key",
 });
-```
-
-### With viem
-
-```typescript
-import { createPublicClient, createWalletClient, http } from "viem";
-import { mainnet } from "viem/chains";
-import { OpenSeaSDK, Chain } from "@opensea/sdk/viem";
-
-const publicClient = createPublicClient({ chain: mainnet, transport: http() });
-const sdk = new OpenSeaSDK(
-  { publicClient },
-  { chain: Chain.Mainnet, apiKey: "your-api-key" },
-);
 ```
 
 ### Common usage (both providers)

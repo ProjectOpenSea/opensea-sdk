@@ -1,4 +1,4 @@
-import { ethers } from "ethers"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import type { CollectionOffer, Listing, Offer } from "../../src/api/types"
 import { OrderSide } from "../../src/types"
@@ -111,7 +111,7 @@ describe.skipIf(!hasWallet)("Generating fulfillment data", () => {
   test("Reject offer fulfillment data for a fulfiller that does not own the item", async () => {
     await expect(
       getSdkForChain(FIXTURE_CHAIN).api.orders.generateFulfillmentData(
-        ethers.Wallet.createRandom().address,
+        privateKeyToAccount(generatePrivateKey()).address,
         itemOffer.orderHash!,
         itemOffer.protocolAddress!,
         OrderSide.OFFER,

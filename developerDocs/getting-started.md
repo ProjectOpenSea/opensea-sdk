@@ -38,7 +38,7 @@ Other NFT methods on `openseaSDK.api.nfts`:
 
 - `getNFTsByCollection(collectionSlug, limit?, next?, traits?)` lists a collection's NFTs. `traits` is an array of `{ traitType, value }` filters, applied server-side and AND-combined.
 - `getNFTsByContract(contractAddress, limit?, next?, chain?)` lists a contract's NFTs.
-- `getNFTsByAccount(accountAddress, limit?, next?, chain?, options?)` lists NFTs an account owns. Set `options.includeAutoHidden` to also return NFTs hidden automatically because a third party minted or sent them. NFTs the holder hid themselves stay excluded.
+- `getNFTsByAccount(accountAddress, limit?, next?, chain?, options?)` lists NFTs an account owns, with `quantity` and `quantityString` giving the units held (the ERC-1155 balance). Set `options.includeAutoHidden` to also return NFTs hidden automatically because a third party minted or sent them. NFTs the holder hid themselves stay excluded.
 - `getContract(contractAddress, chain?)` returns contract details.
 
 ### Checking balances and ownership
@@ -100,7 +100,7 @@ await openseaSDK.wrapNative({ amount: "0.5", accountAddress });
 await openseaSDK.unwrapNative({ amount: "0.5", accountAddress });
 ```
 
-Both use the wrapped token of the chain the SDK was created for. On Polygon that is WPOL, while offers there default to bridged WETH, so wrapping POL does not fund a Polygon offer. Arc and Stable have no wrapped native token (offers spend the native stablecoin through its ERC-20 mirror), and both methods throw there. `wrapEth` and `unwrapWeth` are deprecated aliases that take `amountInEth`.
+Both use the wrapped token of the chain the SDK was created for. On Polygon that is WPOL, while offers there default to bridged WETH, so wrapping POL does not fund a Polygon offer. Arc and Stable have no wrapped native token (offers spend the native stablecoin through its ERC-20 mirror), and both methods throw there. SDK 15 removed the `wrapEth` and `unwrapWeth` aliases; call these two instead.
 
 ## Making listings
 

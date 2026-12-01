@@ -1,5 +1,11 @@
-import { generateRandomSalt } from "@opensea/seaport-js/lib/utils/order"
-import { keccak256, toUtf8Bytes, ZeroAddress, ZeroHash } from "ethers"
+import { generateRandomSalt } from "@opensea/seaport-js"
+import {
+  keccak256,
+  numberToHex,
+  stringToBytes,
+  zeroAddress,
+  zeroHash,
+} from "viem"
 import { describe, expect, test, vi } from "vitest"
 import { ZERO_ADDRESS } from "../../src/constants"
 import { OrdersManager } from "../../src/sdk/orders"
@@ -35,27 +41,30 @@ describe("SDK: OrdersManager", () => {
     requiredZone: undefined,
   }
 
+  /** The signed order seaport-js returns, in its bigint form. */
   const mockOrder = {
     parameters: {
-      offerer: "0xOfferer",
+      offerer: "0x1000000000000000000000000000000000000001",
       offer: [],
       consideration: [],
       orderType: 0,
-      startTime: "0",
-      endTime: "1000000000000",
-      zone: ZeroAddress,
-      zoneHash: "0x",
-      salt: "0",
-      conduitKey: "0x",
-      totalOriginalConsiderationItems: 0,
+      startTime: 0n,
+      endTime: 1000000000000n,
+      zone: zeroAddress,
+      zoneHash: zeroHash,
+      salt: 0n,
+      conduitKey: zeroHash,
+      totalOriginalConsiderationItems: 0n,
+      counter: 0n,
     },
-    signature: "0xSignature",
+    signature:
+      "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
   }
 
   /** The order seaport-js builds, now exposed directly on the create action. */
   const mockOrderComponents = {
     offerer: "0x1111111111111111111111111111111111111111",
-    zone: ZeroAddress,
+    zone: zeroAddress,
     offer: [
       {
         itemType: 2,
@@ -78,9 +87,9 @@ describe("SDK: OrdersManager", () => {
     orderType: 2,
     startTime: "0",
     endTime: "1000000000000",
-    zoneHash: ZeroHash,
+    zoneHash: zeroHash,
     salt: "0x000000000000000000000000000000000000000000000000f1a2b3c400003039",
-    conduitKey: ZeroHash,
+    conduitKey: zeroHash,
     counter: "7",
     totalOriginalConsiderationItems: 1,
   }
@@ -94,9 +103,7 @@ describe("SDK: OrdersManager", () => {
 
     // Mock Seaport
     mockSeaport = {
-      contract: {
-        target: "0xSeaportAddress",
-      },
+      seaportAddress: "0xSeaportAddress",
       createOrder: vi.fn().mockResolvedValue({
         actions: [
           { type: "approval" },
@@ -140,7 +147,7 @@ describe("SDK: OrdersManager", () => {
                 itemType: 2,
                 token: "0xNFTContract",
                 identifierOrCriteria: "0",
-                amount: "1",
+                startAmount: "1",
                 endAmount: "1",
               },
             ],
@@ -227,7 +234,7 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.endTime).toBe(BigInt(expirationTime).toString())
+      expect(createOrderCall.endTime).toBe(BigInt(expirationTime))
     })
 
     test("creates offer with custom zone", async () => {
@@ -253,7 +260,7 @@ describe("SDK: OrdersManager", () => {
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
       expect(createOrderCall.domain).toBe("opensea.io")
-      expect(createOrderCall.salt).toBe("12345")
+      expect(createOrderCall.salt).toBe(12345n)
     })
 
     test("throws when account is not available", async () => {
@@ -469,6 +476,46 @@ describe("SDK: OrdersManager", () => {
   })
 
   describe("createListing", () => {
+    test("posts the signed order in the API's JSON shape, to seaport-js's address", async () => {
+      await ordersManager.createListing({
+        asset: { tokenAddress: "0xNFTContract", tokenId: "1234" },
+        accountAddress: "0xSeller",
+        amount: "1000000000000000000",
+      })
+
+      const [posted, protocolAddress] = mockAPI.orders.postListing.mock.calls[0]
+      expect(protocolAddress).toBe("0xSeaportAddress")
+      expect(posted).toEqual({
+        parameters: {
+          ...mockOrder.parameters,
+          startTime: "0",
+          endTime: "1000000000000",
+          // 32 byte hex, the format 5.x posted.
+          salt: "0x0000000000000000000000000000000000000000000000000000000000000000",
+          totalOriginalConsiderationItems: "0",
+          counter: "0",
+        },
+        signature:
+          "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
+      })
+      expect(() => JSON.stringify(posted)).not.toThrow()
+
+      const { executeAllActions } =
+        await mockSeaport.createOrder.mock.results[0].value
+      expect(executeAllActions).toHaveBeenCalledWith({
+        timeout: 30 * 60 * 1000,
+      })
+
+      const [input, options] = mockSeaport.createOrder.mock.calls[0]
+      expect(options).toEqual({ account: "0xSeller" })
+      expect(input.offer[0]).toMatchObject({
+        identifier: 1234n,
+        amount: 1n,
+      })
+      expect(typeof input.consideration[0].amount).toBe("bigint")
+      expect(input.consideration[0].recipient).toBe("0xSeller")
+    })
+
     test("creates a listing successfully", async () => {
       const result = await ordersManager.createListing({
         asset: { tokenAddress: "0xNFTContract", tokenId: "1234" },
@@ -508,8 +555,8 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.startTime).toBe(listingTime.toString())
-      expect(createOrderCall.endTime).toBe(expirationTime.toString())
+      expect(createOrderCall.startTime).toBe(BigInt(listingTime))
+      expect(createOrderCall.endTime).toBe(BigInt(expirationTime))
     })
 
     test("creates listing with optional creator fees", async () => {
@@ -597,6 +644,20 @@ describe("SDK: OrdersManager", () => {
   })
 
   describe("getNFTItems (via createListing)", () => {
+    test("throws a clear error for an NFT without an identifier", async () => {
+      mockAPI.nfts.getNFT.mockResolvedValueOnce({
+        nft: { ...mockNFT, identifier: null },
+      })
+
+      await expect(
+        ordersManager.createListing({
+          asset: { tokenAddress: "0xNFTContract", tokenId: "1234" },
+          accountAddress: "0xSeller",
+          amount: "1000000000000000000",
+        }),
+      ).rejects.toThrow("has no token identifier")
+    })
+
     test("defaults amount to '1' when quantity is not provided", async () => {
       await ordersManager.createListing({
         asset: { tokenAddress: "0xNFTContract", tokenId: "1234" },
@@ -605,7 +666,7 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.offer[0].amount).toBe("1")
+      expect(createOrderCall.offer[0].amount).toBe(1n)
     })
 
     test("uses provided quantity as amount", async () => {
@@ -617,7 +678,7 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.offer[0].amount).toBe("5")
+      expect(createOrderCall.offer[0].amount).toBe(5n)
     })
 
     test("uses provided quantity of 1 as amount", async () => {
@@ -629,7 +690,7 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.offer[0].amount).toBe("1")
+      expect(createOrderCall.offer[0].amount).toBe(1n)
     })
   })
 
@@ -648,6 +709,44 @@ describe("SDK: OrdersManager", () => {
       expect(mockSeaport.createOrder).toHaveBeenCalledTimes(1)
       expect(mockAPI.offers.postCollectionOffer).toHaveBeenCalledTimes(1)
       expect(result).not.toBeNull()
+    })
+
+    test("passes the API's criteria item to seaport-js as an identifier item, in bigints", async () => {
+      mockAPI.offers.buildOffer.mockResolvedValueOnce({
+        partialParameters: {
+          consideration: [
+            {
+              itemType: 4, // ERC721_WITH_CRITERIA
+              token: "0x2000000000000000000000000000000000000002",
+              identifierOrCriteria:
+                "48375001244000227587283416587221829357917536064133298302212343563532356519173",
+              startAmount: "3",
+              endAmount: "3",
+            },
+          ],
+          zone: "0x000056f7000000ece9003ca63978907a00ffd100",
+        },
+        criteria: { collection: { slug: "test-collection" } },
+      })
+
+      await ordersManager.createCollectionOffer({
+        collectionSlug: "test-collection",
+        accountAddress: "0xBuyer",
+        amount: "1000000000000000000",
+        quantity: 3,
+      })
+
+      const [input, options] = mockSeaport.createOrder.mock.calls[0]
+      expect(options).toEqual({ account: "0xBuyer" })
+      expect(input.consideration[0]).toEqual({
+        itemType: 4,
+        token: "0x2000000000000000000000000000000000000002",
+        identifier:
+          48375001244000227587283416587221829357917536064133298302212343563532356519173n,
+        amount: 3n,
+      })
+      expect(input.zone).toBe("0x000056f7000000ece9003ca63978907a00ffd100")
+      expect(input.restrictedByZone).toBe(true)
     })
 
     test("creates collection offer with offer protection enabled", async () => {
@@ -729,7 +828,7 @@ describe("SDK: OrdersManager", () => {
       })
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
-      expect(createOrderCall.endTime).toBe(expirationTime.toString())
+      expect(createOrderCall.endTime).toBe(BigInt(expirationTime))
     })
 
     test("creates collection offer with domain and salt", async () => {
@@ -744,7 +843,7 @@ describe("SDK: OrdersManager", () => {
 
       const createOrderCall = mockSeaport.createOrder.mock.calls[0][0]
       expect(createOrderCall.domain).toBe("opensea.io")
-      expect(createOrderCall.salt).toBe("67890")
+      expect(createOrderCall.salt).toBe(67890n)
     })
 
     test("creates collection offer with multiple quantity", async () => {
@@ -1084,7 +1183,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1159,7 +1258,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1209,7 +1308,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1276,7 +1375,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1344,7 +1443,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1452,7 +1551,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1527,7 +1626,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1577,7 +1676,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1643,7 +1742,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1686,7 +1785,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1752,7 +1851,7 @@ describe("SDK: OrdersManager", () => {
         {
           parameters: {
             ...mockOrder.parameters,
-            salt: "1",
+            salt: 1n,
           },
           signature: "0xBulkSignature2",
         },
@@ -1819,16 +1918,18 @@ describe("SDK: OrdersManager", () => {
     describe("the seaport-js contract this relies on", () => {
       test("a generated salt is random and carries the domain tag", () => {
         const domain = "api.opensea.io"
-        const tag = keccak256(toUtf8Bytes(domain)).slice(0, 10)
+        const tag = keccak256(stringToBytes(domain)).slice(0, 10)
 
-        expect(generateRandomSalt(domain).startsWith(tag)).toBe(true)
+        expect(
+          numberToHex(generateRandomSalt(domain), { size: 32 }).startsWith(tag),
+        ).toBe(true)
         expect(generateRandomSalt()).not.toBe(generateRandomSalt())
       })
     })
 
     const setupBulkOrders = (count: number) => {
       const orders = Array.from({ length: count }, (_, i) => ({
-        parameters: { ...mockOrder.parameters, salt: i.toString() },
+        parameters: { ...mockOrder.parameters, salt: BigInt(i) },
         signature: `0xBulkSignature${i}`,
       }))
       mockSeaport.createBulkOrders = vi.fn().mockResolvedValue({
@@ -1904,7 +2005,7 @@ describe("SDK: OrdersManager", () => {
         salt,
       })
 
-      expect(mockSeaport.createOrder.mock.calls[0][0].salt).toBe("0")
+      expect(mockSeaport.createOrder.mock.calls[0][0].salt).toBe(0n)
     })
 
     test("createCollectionOffer keeps an explicit zero salt", async () => {
@@ -1916,7 +2017,7 @@ describe("SDK: OrdersManager", () => {
         salt: 0,
       })
 
-      expect(mockSeaport.createOrder.mock.calls[0][0].salt).toBe("0")
+      expect(mockSeaport.createOrder.mock.calls[0][0].salt).toBe(0n)
     })
 
     test("createBulkListings keeps an explicit zero salt", async () => {
@@ -1939,8 +2040,8 @@ describe("SDK: OrdersManager", () => {
       })
 
       const inputs = mockSeaport.createBulkOrders.mock.calls[0][0]
-      expect(inputs[0].salt).toBe("0")
-      expect(inputs[1].salt).toBe("99")
+      expect(inputs[0].salt).toBe(0n)
+      expect(inputs[1].salt).toBe(99n)
     })
 
     test("createBulkOffers keeps an explicit zero salt", async () => {
@@ -1963,15 +2064,15 @@ describe("SDK: OrdersManager", () => {
       })
 
       const inputs = mockSeaport.createBulkOrders.mock.calls[0][0]
-      expect(inputs[0].salt).toBe("0")
-      expect(inputs[1].salt).toBe("99")
+      expect(inputs[0].salt).toBe(0n)
+      expect(inputs[1].salt).toBe(99n)
     })
   })
 
   describe("shared bulk plumbing", () => {
     const setupBulkOrders = (count: number) => {
       const orders = Array.from({ length: count }, (_, i) => ({
-        parameters: { ...mockOrder.parameters, salt: i.toString() },
+        parameters: { ...mockOrder.parameters, salt: BigInt(i) },
         signature: `0xBulkSignature${i}`,
       }))
       mockSeaport.createBulkOrders = vi.fn().mockResolvedValue({

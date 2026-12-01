@@ -1,14 +1,14 @@
-import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js/lib/constants"
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
+import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
+import type { OrderComponents } from "../../src/orders/types"
 import { OrderType, type OrderV2 } from "../../src/orders/types"
 import { OrderSide } from "../../src/types"
 
 export const mockOrderComponents: OrderComponents = {
-  offerer: "0xOfferer",
+  offerer: "0x1000000000000000000000000000000000000001",
   offer: [
     {
       itemType: 2, // ERC721
-      token: "0xNFTContract",
+      token: "0x2000000000000000000000000000000000000002",
       identifierOrCriteria: "123",
       startAmount: "1",
       endAmount: "1",
@@ -21,7 +21,7 @@ export const mockOrderComponents: OrderComponents = {
       identifierOrCriteria: "0",
       startAmount: "1000000000000000000",
       endAmount: "1000000000000000000",
-      recipient: "0xSeller",
+      recipient: "0x3000000000000000000000000000000000000003",
     },
     {
       itemType: 0, // NATIVE (ETH) - marketplace fee
@@ -29,7 +29,7 @@ export const mockOrderComponents: OrderComponents = {
       identifierOrCriteria: "0",
       startAmount: "25000000000000000",
       endAmount: "25000000000000000",
-      recipient: "0xMarketplace",
+      recipient: "0x4000000000000000000000000000000000000004",
     },
   ],
   orderType: 0,
@@ -41,7 +41,7 @@ export const mockOrderComponents: OrderComponents = {
   salt: "0",
   conduitKey:
     "0x0000000000000000000000000000000000000000000000000000000000000000",
-  totalOriginalConsiderationItems: 2,
+  totalOriginalConsiderationItems: "2",
   counter: "0",
 }
 
@@ -50,11 +50,11 @@ const mockPrivateListingOrderComponents: OrderComponents = {
   consideration: [
     {
       itemType: 2, // ERC721 going to private buyer
-      token: "0xNFTContract",
+      token: "0x2000000000000000000000000000000000000002",
       identifierOrCriteria: "123",
       startAmount: "1",
       endAmount: "1",
-      recipient: "0xPrivateBuyer",
+      recipient: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
     },
     {
       itemType: 0, // NATIVE (ETH) payment from buyer
@@ -62,7 +62,7 @@ const mockPrivateListingOrderComponents: OrderComponents = {
       identifierOrCriteria: "0",
       startAmount: "1000000000000000000",
       endAmount: "1000000000000000000",
-      recipient: "0xSeller",
+      recipient: "0x3000000000000000000000000000000000000003",
     },
     {
       itemType: 0, // NATIVE (ETH) - marketplace fee
@@ -70,10 +70,10 @@ const mockPrivateListingOrderComponents: OrderComponents = {
       identifierOrCriteria: "0",
       startAmount: "25000000000000000",
       endAmount: "25000000000000000",
-      recipient: "0xMarketplace",
+      recipient: "0x4000000000000000000000000000000000000004",
     },
   ],
-  totalOriginalConsiderationItems: 3,
+  totalOriginalConsiderationItems: "3",
 }
 
 const mockMakerAccount = {
@@ -92,7 +92,7 @@ const mockMakerAccount = {
 }
 
 const mockTakerAccount = {
-  address: "0xPrivateBuyer",
+  address: "0x5aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
   username: "testtaker",
   profileImageUrl: "https://example.com/profile2.png",
   bannerImageUrl: "https://example.com/banner2.png",
@@ -116,7 +116,8 @@ export const mockOrderV2: OrderV2 = {
   taker: null,
   protocolData: {
     parameters: mockOrderComponents,
-    signature: "0xSignature",
+    signature:
+      "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
   },
   protocolAddress: CROSS_CHAIN_SEAPORT_V1_6_ADDRESS,
   currentPrice: BigInt("1000000000000000000"),
@@ -141,6 +142,7 @@ export const mockPrivateListingOrderV2: OrderV2 = {
   taker: mockTakerAccount,
   protocolData: {
     parameters: mockPrivateListingOrderComponents,
-    signature: "0xSignature",
+    signature:
+      "0x5151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151515151",
   },
 }

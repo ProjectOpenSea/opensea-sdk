@@ -1,5 +1,6 @@
-import type { OrderComponents } from "@opensea/seaport-js/lib/types"
+import type { Hex } from "viem"
 import { expect, inject } from "vitest"
+import type { OrderComponents } from "../../src/orders/types"
 import type { OpenSeaSDK } from "../../src/sdk"
 import { type Chain, TokenStandard } from "../../src/types"
 import { getNativeWrapTokenAddress } from "../../src/utils/chain"
@@ -140,7 +141,7 @@ export class OrderTracker {
   async cancelAll(sdk: OpenSeaSDK, accountAddress: string) {
     const open: Array<[string, OrderComponents]> = []
     for (const [orderHash, components] of this.orders) {
-      const status = await sdk.seaport.getOrderStatus(orderHash)
+      const status = await sdk.seaport.getOrderStatus(orderHash as Hex)
       const filled =
         status.totalSize > 0n && status.totalFilled >= status.totalSize
       if (!status.isCancelled && !filled) {
@@ -157,7 +158,7 @@ export class OrderTracker {
       accountAddress,
     })
     for (const [orderHash] of open) {
-      const status = await sdk.seaport.getOrderStatus(orderHash)
+      const status = await sdk.seaport.getOrderStatus(orderHash as Hex)
       expect(status.isCancelled, `order ${orderHash} cancelled`).toBe(true)
     }
   }

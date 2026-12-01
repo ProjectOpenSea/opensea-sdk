@@ -1,6 +1,8 @@
-import { describe, expect, test, vi } from "vitest"
+import { describe, expect, expectTypeOf, test, vi } from "vitest"
+import { OpenSeaAPI } from "../../src/api/api"
 import { NFTsAPI } from "../../src/api/nfts"
 import type {
+  AccountNFT,
   GetCollectionResponse,
   GetContractResponse,
   GetNFTMetadataResponse,
@@ -302,6 +304,43 @@ describe("API: NFTsAPI", () => {
   })
 
   describe("getNFTsByAccount", () => {
+    test("returns ERC-1155 quantities as camelCase AccountNFT fields", async () => {
+      const wireNft = {
+        collection: "editions",
+        contract: "0xabc",
+        identifier: "7",
+        is_disabled: false,
+        is_nsfw: false,
+        opensea_url: "https://opensea.io/item/ethereum/0xabc/7",
+        quantity: 2147483647,
+        quantity_string: "5000000000",
+        token_standard: "erc1155",
+        traits: [],
+        updated_at: "2026-11-30T00:00:00Z",
+      }
+      const fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ nfts: [wireNft], next: null }), {
+          status: 200,
+        }),
+      )
+      try {
+        const api = new OpenSeaAPI({ apiKey: "key" })
+
+        const result = await api.nfts.getNFTsByAccount("0xowner123")
+
+        const [nft] = result.nfts
+        expect(nft.quantityString).toBe("5000000000")
+        expect(nft.quantity).toBe(2147483647)
+        expect(nft).not.toHaveProperty("quantity_string")
+        expect(result.next).toBeNull()
+        expectTypeOf(nft.quantity).toEqualTypeOf<number>()
+        expectTypeOf(nft.quantityString).toEqualTypeOf<string>()
+        expectTypeOf(nft).toEqualTypeOf<AccountNFT>()
+      } finally {
+        fetchStub.mockRestore()
+      }
+    })
+
     test("fetches NFTs owned by an account without optional parameters", async () => {
       const mockResponse = {
         nfts: [

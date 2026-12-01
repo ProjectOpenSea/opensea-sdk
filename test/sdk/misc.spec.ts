@@ -1,4 +1,5 @@
-import { ethers } from "ethers"
+import { getAddress } from "viem"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { describe, expect, test } from "vitest"
 import {
   SHARED_STOREFRONT_ADDRESSES,
@@ -36,15 +37,13 @@ describe("SDK: misc", () => {
   test("Checks that shared storefront addresses are remapped to checksummed lazy mint adapter address", async () => {
     for (const address of SHARED_STOREFRONT_ADDRESSES) {
       expect(remapSharedStorefrontAddress(address)).toBe(
-        ethers.getAddress(
-          SHARED_STOREFRONT_LAZY_MINT_ADAPTER_CROSS_CHAIN_ADDRESS,
-        ),
+        getAddress(SHARED_STOREFRONT_LAZY_MINT_ADAPTER_CROSS_CHAIN_ADDRESS),
       )
     }
   })
 
   test("Should throw an error when using methods that need a provider or wallet with the accountAddress", async () => {
-    const wallet = ethers.Wallet.createRandom()
+    const wallet = privateKeyToAccount(generatePrivateKey())
     const accountAddress = wallet.address
     const expectedErrorMessage = `Specified accountAddress is not available through wallet or provider: ${accountAddress}`
 

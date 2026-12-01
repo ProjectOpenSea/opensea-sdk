@@ -297,31 +297,23 @@ describe("transfers and WETH wrapping that fail", () => {
     expect(wallet.sendTransaction).toHaveBeenCalledTimes(3)
   })
 
-  test("deprecated wrapEth and unwrapWeth send the same transactions as wrapNative and unwrapNative", async () => {
+  test("the wrapEth and unwrapWeth aliases are gone, and wrapNative sends the native value", async () => {
     const { sdk, wallet } = sdkWithMinedReceipt(1)
-    const send = vi.mocked(wallet.sendTransaction)
-    const sent = () => {
-      const tx = send.mock.calls.at(-1)?.[0]
-      return { to: tx?.to, data: tx?.data, value: tx?.value }
-    }
+    expect("wrapEth" in sdk).toBe(false)
+    expect("unwrapWeth" in sdk).toBe(false)
 
     await sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address })
-    const wrapNative = sent()
-    await sdk.wrapEth({ amountInEth: "0.1", accountAddress: wallet.address })
-    expect(sent()).toEqual(wrapNative)
-    expect(wrapNative.value).toBe(ethers.parseEther("0.1"))
-
-    await sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address })
-    const unwrapNative = sent()
-    await sdk.unwrapWeth({ amountInEth: "0.1", accountAddress: wallet.address })
-    expect(sent()).toEqual(unwrapNative)
+    const tx = vi.mocked(wallet.sendTransaction).mock.calls.at(-1)?.[0]
+    expect(tx?.value).toBe(ethers.parseEther("0.1"))
   })
 
-  test("listeners on the deprecated WrapEth and UnwrapWeth events still fire", async () => {
+  test("listeners registered under the old WrapEth and UnwrapWeth strings still fire", async () => {
     const { sdk, wallet } = sdkWithMinedReceipt(1)
     const events: string[] = []
-    sdk.addListener(EventType.WrapEth, () => events.push("WrapEth"))
-    sdk.addListener(EventType.UnwrapWeth, () => events.push("UnwrapWeth"))
+    // The enum members are gone, but WrapNative and UnwrapNative keep the old
+    // string values, so a listener keyed by the string still fires.
+    sdk.addListener("WrapEth" as EventType, () => events.push("WrapEth"))
+    sdk.addListener("UnwrapWeth" as EventType, () => events.push("UnwrapWeth"))
 
     await sdk.wrapNative({ amount: "0.1", accountAddress: wallet.address })
     await sdk.unwrapNative({ amount: "0.1", accountAddress: wallet.address })

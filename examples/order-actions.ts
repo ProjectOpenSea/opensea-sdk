@@ -1,5 +1,6 @@
-import { Chain, OpenSeaSDK } from "@opensea/sdk"
-import { ethers } from "ethers"
+import { Chain, OpenSeaSDK } from "@opensea/sdk/viem"
+import { createPublicClient, http } from "viem"
+import { base } from "viem/chains"
 
 // The action APIs return the ordered approval, signing and transaction steps a
 // wallet needs to run. On Solana, pass svm_order.id as the order identifier
@@ -14,11 +15,17 @@ import { ethers } from "ethers"
 //   sdk.api.offers.createOfferFulfillmentActions(request)
 //   sdk.api.orders.createCancelOrderActions(protocol, orderIdentifier, request, chain)
 async function main(): Promise<void> {
-  const provider = new ethers.JsonRpcProvider("https://mainnet.base.org")
-  const sdk = new OpenSeaSDK(provider, {
-    chain: Chain.Base,
-    apiKey: "YOUR_API_KEY",
+  const publicClient = createPublicClient({
+    chain: base,
+    transport: http("https://mainnet.base.org"),
   })
+  const sdk = new OpenSeaSDK(
+    { publicClient },
+    {
+      chain: Chain.Base,
+      apiKey: "YOUR_API_KEY",
+    },
+  )
 
   const actions = await sdk.api.listings.createListingFulfillmentActions({
     listing: {

@@ -1,5 +1,51 @@
 # @opensea/sdk
 
+## 15.0.0
+
+### Major Changes
+
+- 18a9ca5: Type `getNFTsByAccount` results as `ListAccountNFTsResponse`, whose `nfts` are the new `AccountNFT` type built from the API's `AccountNft` schema. Each item now exposes `quantity` and `quantityString`, the units the account holds, so ERC-1155 balances are visible in TypeScript. `quantity` is capped at 2147483647; `quantityString` is exact.
+
+  This is breaking at compile time only. The method used to return `ListNFTsResponse`, whose `NFT` items declare fields the account endpoint never sends (`creator`, `owners`, `rarity`, `animationUrl`, `isSuspicious`, `agentBinding`, `agentMetadata`, `subscription`), and those were always `undefined` at runtime. Code that read them now fails to compile; fetch the item with `getNFT` for that detail. `next` is also typed as optional and nullable, matching the response. `getNFTsByCollection` and `getNFTsByContract` still return `ListNFTsResponse`.
+
+- d105ae1: Run on `@opensea/seaport-js` 6, which is built on viem instead of ethers. ethers is now optional, and the viem entry point no longer installs or loads it.
+
+  If you use the ethers entry point (`@opensea/sdk`), your code does not change. `new OpenSeaSDK(signerOrProvider, config)` takes the same ethers `Signer` or `JsonRpcProvider`, and every SDK method keeps its arguments and return values. Two things change in what you install:
+
+  - `viem` (`^2.24.0`) is now a peer dependency, because seaport-js runs on it. npm 7 and later and pnpm install it for you. The SDK builds viem clients over your ethers signer or provider and sends every RPC request, transaction and signature through it, so your node, wallet and signer see the same calls as before.
+  - `ethers` moved from `dependencies` to an optional peer dependency (`^6`). If your project imported ethers without listing it, because the SDK used to install it, add it: `npm install ethers`.
+
+  A browser bundle that imports the root `@opensea/sdk` without ethers installed can fail at build time, because some bundlers try to resolve the ethers adapter's `require("ethers")` even though it only runs when an ethers-backed `OpenSeaSDK` is constructed. Import from `@opensea/sdk/viem` in that case.
+
+  If you use the viem entry point (`@opensea/sdk/viem`), ethers is gone from your dependency tree. The SDK hands your `publicClient` and `walletClient` to seaport-js as they are, so any viem transport works, including WebSocket and `custom(window.ethereum)`. A `walletClient` created without an `account` now works too (14.x required one): the SDK acts for the `accountAddress` each call names, as long as the wallet exposes it, and a client with an `account` behaves as before. The ethers bridge that needed an HTTP RPC URL is removed, along with its `rpcUrl` option on the constructor's first argument; delete it if you passed it.
+
+  Other changes:
+
+  - `sdk.seaport` is now a seaport-js 6 `Seaport`. If you call it directly, follow the seaport-js 6 release notes: amounts and identifiers are `bigint`, options take `account` instead of an address argument, `transact()` resolves to the transaction hash, `simulate()` replaces `staticCall()`, and `seaport.seaportAddress` replaces `seaport.contract`.
+  - Orders keep the shape the OpenSea API uses. `ProtocolData`, `OrderV2.protocolData` and the orders the SDK posts and returns still carry amounts, identifiers and times as decimal strings, with the salt of an order the SDK creates as 0x-prefixed 32 byte hex, as before. `cancelOrders` and `validateOrderOnchain` still take `OrderComponents` in that shape. The SDK now defines these types itself instead of importing them from seaport-js, and exports `OrderComponents`, `OrderWithCounter`, `OfferItem`, `ConsiderationItem` and `OrderNumberish`.
+  - Transactions that go through seaport-js (private-listing fills, `approveOrder`, `validateOrderOnchain`, the onchain cancels) are gas-estimated before they are sent, so one that would revert throws with the decoded Seaport error instead of being mined. Their `overrides` take `gas` or `gasLimit`, `gasPrice`, `maxFeePerGas`, `maxPriorityFeePerGas`, `nonce`, `value` and `authorizationList`, with `gasLimit` mapped to seaport-js's `gas`. seaport-js has no field for other ethers keys such as `accessList`, `type`, `chainId` or `customData`, so the SDK ignores them and says so through its logger. `fulfillOrder` still sends through your signer, and its `overrides` are unchanged.
+  - Nothing is signed or sent on the wrong chain. Through seaport-js (creating orders, private-listing fills, `approveOrder`, `validateOrderOnchain`, the onchain cancels), a viem `walletClient` on a different chain from the `publicClient` throws a `SeaportError` with code `CHAIN_MISMATCH`; the ethers entry point builds both clients over one signer or provider, so they always agree. The SDK's own sends and signatures (`fulfillOrder`, `transfer`, `bulkTransfer`, `batchApproveAssets`, `wrapNative`, `unwrapNative`, the offchain-cancel signature) also check that the wallet and the public client (viem) or the provider (ethers) are on the chain the SDK was created for, and throw an error naming both chains if not.
+  - `transfer` now checks that `fromAddress` is available through the wallet, as the other send methods do. A viem wallet client created with an `account` refuses a call that names a different address, and the ethers adapter refuses a write for an account other than its signer's, so nothing is sent from an account other than the one named.
+  - API orders whose `signature` is `null` work in `isOrderFulfillable` and `approveOrder`.
+  - Orders read from the API are validated as they are handed to seaport-js. A malformed address, byte string or number throws a `SeaportError` with code `INVALID_ORDER_JSON` instead of failing onchain.
+  - seaport-js waits up to 30 minutes for each approval transaction's receipt (viem's default is three minutes). 14.x waited on ethers' `tx.wait()` with no timeout.
+  - `isOrderFulfillable` returns `false` when the simulated `validate` reverts, as it did for an ethers `CALL_EXCEPTION`.
+  - Typed data sent to an ethers signer has its addresses checksummed. viem lowercases them, and the SDK restores the checksum; the signature is the same either way.
+  - `wrapEth`, `unwrapWeth`, `EventType.WrapEth` and `EventType.UnwrapWeth`, deprecated in 14.6.0, are removed. Call `wrapNative({ amount, accountAddress })` and `unwrapNative({ amount, accountAddress })`, and listen for `EventType.WrapNative` and `EventType.UnwrapNative`. Their string values are still `"WrapEth"` and `"UnwrapWeth"`, so a listener registered by string keeps firing.
+  - Node.js 22.12.0 or newer is required, as in 14.x. Node 22 is the oldest supported LTS line.
+
+### Minor Changes
+
+- 5863c4f: The root entry's type declarations no longer reference ethers. `EthersSignerOrProvider`, `EthersSignerLike`, `EthersProviderLike` and `EthersJsonRpcProviderLike` are now structural interfaces that name no ethers types, so a TypeScript project without ethers type-checks `@opensea/sdk` with `skipLibCheck` off. ethers v6 `Wallet`, `JsonRpcSigner`, `JsonRpcProvider` and `BrowserProvider`, from either the CommonJS or the ESM build, are accepted as before.
+
+  The viem entry point accepts a `walletClient` created without an `account`, such as `createWalletClient({ transport: custom(window.ethereum) })`. The SDK acts for the `accountAddress` each call names, provided the wallet exposes it through `eth_accounts`; any other address is rejected as before. A wallet client with an `account` behaves as it did. `offchainCancelOrder` takes an optional trailing `accountAddress`, the order's offerer, which signs the `OrderHash` when `useSignerToDeriveOffererSignature` is set; it defaults to the wallet's account, or the first address an account-less wallet client exposes. `ContractCaller.writeContract` and `OpenSeaSigner.signTypedData` take an optional `from` for adapters whose wallet holds several accounts, and the ethers adapter refuses a `from` that is not its signer's address.
+
+### Patch Changes
+
+- 88c1ee2: The README, developer docs and examples lead with the viem entry point, `@opensea/sdk/viem`, and show the ethers entry point as the option for projects already on ethers. The wallet-adapter example signs through the `@opensea/wallet-adapters` viem bridge, which needs wallet-adapters 2.1.0 or later.
+- Updated dependencies [88c1ee2]
+  - @opensea/api-types@0.20.5
+
 ## 14.6.0
 
 ### Minor Changes

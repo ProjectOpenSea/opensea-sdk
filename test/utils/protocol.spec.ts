@@ -1,10 +1,11 @@
-import { Seaport } from "@opensea/seaport-js"
 import {
   CROSS_CHAIN_SEAPORT_V1_5_ADDRESS,
   CROSS_CHAIN_SEAPORT_V1_6_ADDRESS,
   ItemType,
-} from "@opensea/seaport-js/lib/constants"
-import { ethers } from "ethers"
+  Seaport,
+} from "@opensea/seaport-js"
+import { createPublicClient, getAddress, http } from "viem"
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"
 import { describe, expect, test } from "vitest"
 import {
   ALTERNATE_SEAPORT_V1_6_ADDRESS,
@@ -37,12 +38,12 @@ describe("Utils: protocol", () => {
     })
 
     test("returns false for random address", () => {
-      const randomAddress = ethers.Wallet.createRandom().address
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
       expect(isValidProtocol(randomAddress)).toBe(false)
     })
 
     test("works with all forms of address (lowercase, checksum)", () => {
-      const randomAddress = ethers.Wallet.createRandom().address
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
 
       // Mapping of [address, isValid]
       const addressesToCheck: [string, boolean][] = [
@@ -56,7 +57,7 @@ describe("Utils: protocol", () => {
       const formatsToCheck = (address: string) => [
         address,
         address.toLowerCase(),
-        ethers.getAddress(address),
+        getAddress(address),
       ]
 
       for (const [address, isValid] of addressesToCheck) {
@@ -75,7 +76,7 @@ describe("Utils: protocol", () => {
     })
 
     test("throws for invalid protocol", () => {
-      const randomAddress = ethers.Wallet.createRandom().address
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
       expect(() => requireValidProtocol(randomAddress)).toThrow(
         `Unsupported protocol address: ${randomAddress}`,
       )
@@ -113,15 +114,13 @@ describe("Utils: protocol", () => {
       for (const sharedStorefrontAddress of SHARED_STOREFRONT_ADDRESSES) {
         const result = remapSharedStorefrontAddress(sharedStorefrontAddress)
         expect(result).toBe(
-          ethers.getAddress(
-            SHARED_STOREFRONT_LAZY_MINT_ADAPTER_CROSS_CHAIN_ADDRESS,
-          ),
+          getAddress(SHARED_STOREFRONT_LAZY_MINT_ADAPTER_CROSS_CHAIN_ADDRESS),
         )
       }
     })
 
     test("returns original address for non-shared storefront address", () => {
-      const randomAddress = ethers.Wallet.createRandom().address
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
       const result = remapSharedStorefrontAddress(randomAddress)
       expect(result).toBe(randomAddress)
     })
@@ -209,8 +208,11 @@ describe("Utils: protocol", () => {
     let mockSeaport: Seaport
 
     test("returns seaport for CROSS_CHAIN_SEAPORT_V1_6_ADDRESS", () => {
-      const provider = new ethers.JsonRpcProvider()
-      mockSeaport = new Seaport(provider)
+      mockSeaport = new Seaport({
+        publicClient: createPublicClient({
+          transport: http("http://127.0.0.1:1"),
+        }),
+      })
 
       const result = getSeaportInstance(
         CROSS_CHAIN_SEAPORT_V1_6_ADDRESS,
@@ -220,8 +222,11 @@ describe("Utils: protocol", () => {
     })
 
     test("returns seaport for ALTERNATE_SEAPORT_V1_6_ADDRESS", () => {
-      const provider = new ethers.JsonRpcProvider()
-      mockSeaport = new Seaport(provider)
+      mockSeaport = new Seaport({
+        publicClient: createPublicClient({
+          transport: http("http://127.0.0.1:1"),
+        }),
+      })
 
       const result = getSeaportInstance(
         ALTERNATE_SEAPORT_V1_6_ADDRESS,
@@ -231,9 +236,12 @@ describe("Utils: protocol", () => {
     })
 
     test("throws error for unsupported protocol address", () => {
-      const provider = new ethers.JsonRpcProvider()
-      mockSeaport = new Seaport(provider)
-      const randomAddress = ethers.Wallet.createRandom().address
+      mockSeaport = new Seaport({
+        publicClient: createPublicClient({
+          transport: http("http://127.0.0.1:1"),
+        }),
+      })
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
 
       expect(() => getSeaportInstance(randomAddress, mockSeaport)).toThrow(
         `Unsupported protocol address: ${randomAddress}`,
@@ -241,8 +249,11 @@ describe("Utils: protocol", () => {
     })
 
     test("works with lowercase address", () => {
-      const provider = new ethers.JsonRpcProvider()
-      mockSeaport = new Seaport(provider)
+      mockSeaport = new Seaport({
+        publicClient: createPublicClient({
+          transport: http("http://127.0.0.1:1"),
+        }),
+      })
 
       const result = getSeaportInstance(
         CROSS_CHAIN_SEAPORT_V1_6_ADDRESS.toLowerCase(),
@@ -262,7 +273,7 @@ describe("Utils: protocol", () => {
     })
 
     test("throws error for unsupported protocol address", () => {
-      const randomAddress = ethers.Wallet.createRandom().address
+      const randomAddress = privateKeyToAccount(generatePrivateKey()).address
       expect(() => getSeaportVersion(randomAddress)).toThrow(
         `Unsupported protocol address: ${randomAddress}`,
       )
@@ -282,7 +293,7 @@ describe("Utils: protocol", () => {
 
     test("works with checksum address", () => {
       expect(
-        getSeaportVersion(ethers.getAddress(CROSS_CHAIN_SEAPORT_V1_6_ADDRESS)),
+        getSeaportVersion(getAddress(CROSS_CHAIN_SEAPORT_V1_6_ADDRESS)),
       ).toBe("1.6")
     })
   })

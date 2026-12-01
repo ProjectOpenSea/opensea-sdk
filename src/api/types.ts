@@ -1,4 +1,6 @@
 import type {
+  AccountNft,
+  AccountNftListResponse,
   AccountResolveResponse,
   AccountSearchResponse as ApiAccountSearchResponse,
   AgentProfileRelationshipsResponse as ApiAgentProfileRelationshipsResponse,
@@ -286,6 +288,13 @@ export type ListNFTsResponse = {
 }
 
 /**
+ * Response from OpenSea API for fetching the NFTs an account holds.
+ * Camelized from api-types `AccountNftListResponse`.
+ * @category API Response Types
+ */
+export type ListAccountNFTsResponse = Camelize<AccountNftListResponse>
+
+/**
  * Response from OpenSea API for fetching a single NFT.
  * Camelized from api-types `NftResponse`.
  * @category API Response Types
@@ -430,6 +439,15 @@ export type TransactionReceiptResponse = Camelize<ApiTransactionReceiptResponse>
  * @category API Models
  */
 export type NFT = Camelize<NftDetailed>
+
+/**
+ * NFT held by an account, returned by `getNFTsByAccount`. Sourced from
+ * api-types `AccountNft`. `quantity` is the number of units held, capped at
+ * 2147483647; `quantityString` is the exact count as a decimal string, which
+ * matters for ERC-1155 balances above that cap.
+ * @category API Models
+ */
+export type AccountNFT = Camelize<AccountNft>
 
 /**
  * Trait type returned by OpenSea API. Sourced from api-types `Trait`.

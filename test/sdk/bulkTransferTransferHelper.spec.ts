@@ -1,4 +1,9 @@
-import { Interface } from "ethers"
+import {
+  encodeFunctionData,
+  getAbiItem,
+  toFunctionSelector,
+  toFunctionSignature,
+} from "viem"
 import { describe, expect, test, vi } from "vitest"
 import { TRANSFER_HELPER_ABI } from "../../src/abi/abis"
 import { TRANSFER_HELPER_ADDRESS } from "../../src/constants"
@@ -53,9 +58,9 @@ const erc721 = (tokenId: string) => ({
 
 describe("TRANSFER_HELPER_ABI", () => {
   test("encodes the selector Seaport's TransferHelper exposes", () => {
-    const fn = new Interface(TRANSFER_HELPER_ABI).getFunction("bulkTransfer")
-    expect(fn?.format("sighash")).toBe(SEAPORT_BULK_TRANSFER)
-    expect(fn?.selector).toBe("0x32389b71")
+    const fn = getAbiItem({ abi: TRANSFER_HELPER_ABI, name: "bulkTransfer" })
+    expect(toFunctionSignature(fn)).toBe(SEAPORT_BULK_TRANSFER)
+    expect(toFunctionSelector(fn)).toBe("0x32389b71")
   })
 })
 
@@ -93,10 +98,11 @@ describe("AssetsManager.bulkTransfer", () => {
       },
     ])
 
-    const data = new Interface(TRANSFER_HELPER_ABI).encodeFunctionData(
-      "bulkTransfer",
-      call.args,
-    )
+    const data = encodeFunctionData({
+      abi: TRANSFER_HELPER_ABI,
+      functionName: "bulkTransfer",
+      args: call.args,
+    })
     expect(data.slice(0, 10)).toBe("0x32389b71")
   })
 

@@ -1,4 +1,4 @@
-import { parseEther } from "ethers"
+import { parseEther } from "viem"
 import { describe, expect, test } from "vitest"
 import { planTopUp, SPEND_CAPS, type TopUpState } from "./fixtureTopUpPlan"
 

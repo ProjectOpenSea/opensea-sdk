@@ -147,6 +147,7 @@ export class AssetsManager {
     toAddress: string
     overrides?: Record<string, unknown>
   }): Promise<void> {
+    await this.context.requireAccountIsAvailable(fromAddress)
     const cc = this.context.contractCaller
     const txOverrides = { ...overrides, from: fromAddress }
 
