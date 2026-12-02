@@ -1,5 +1,11 @@
 # @opensea/sdk
 
+## 16.0.0
+
+### Major Changes
+
+- 46693da: `GetSwapQuoteArgs` no longer accepts the deprecated percentage-point `slippage`, and `SwapExecuteRequest` no longer accepts `slippageTolerance`. Use `slippageBps` (basis points, 0 to 5000, 50 = 0.5%). The API still returns the deprecated `slippageTolerance` and `recommendedSlippage` on quotes; read `slippageBps` and `recommendedSlippageBps` instead.
+
 ## 15.1.0
 
 ### Minor Changes

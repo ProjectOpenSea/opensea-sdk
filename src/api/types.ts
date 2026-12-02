@@ -364,10 +364,13 @@ export type SweepCollectionRequest = Camelize<ApiSweepCollectionRequest>
 export type SweepCollectionResponse = Camelize<ApiSweepCollectionResponse>
 
 /**
- * Request body for executing a token swap.
+ * Request body for executing a token swap. Slippage is set with `slippageBps`;
+ * the deprecated percentage-point `slippageTolerance` is not accepted.
  * @category API Query Args
  */
-export type SwapExecuteRequest = Camelize<ApiSwapExecuteRequest>
+export type SwapExecuteRequest = Camelize<
+  Omit<ApiSwapExecuteRequest, "slippage_tolerance">
+>
 
 /**
  * Response from executing a token swap.
@@ -910,10 +913,13 @@ export type TokenRankingSortBy = NonNullable<
 >
 
 /**
- * Query args for Get Swap Quote endpoint.
+ * Query args for Get Swap Quote endpoint. Slippage is set with `slippageBps`;
+ * the deprecated percentage-point `slippage` is not accepted.
  * @category API Query Args
  */
-export type GetSwapQuoteArgs = Camelize<OperationQueryParams<"get_swap_quote">>
+export type GetSwapQuoteArgs = Camelize<
+  Omit<OperationQueryParams<"get_swap_quote">, "slippage">
+>
 
 /**
  * Response from OpenSea API for fetching a swap quote.
