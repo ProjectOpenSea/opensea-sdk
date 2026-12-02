@@ -1562,6 +1562,8 @@ export interface GetNFTsByAccountOptions {
    * are not surfaced by it either.
    */
   includeAutoHidden?: boolean
+  /** Only return NFTs in the collection with this slug. */
+  collection?: string
 }
 
 /**

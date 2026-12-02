@@ -112,6 +112,7 @@ export class NFTsAPI {
       {
         limit,
         next,
+        collection: options?.collection,
         // Snakeized to `include_auto_hidden` by the fetcher. Left undefined
         // when the caller sets nothing, so the parameter is absent from the
         // URL rather than sent as an explicit false.
@@ -174,11 +175,13 @@ export class NFTsAPI {
     address: string,
     identifier: string,
     chain: Chain = this.chain,
+    ignoreCachedItemUrls?: boolean,
   ): Promise<Record<string, unknown>> {
-    return this.fetcher.post<Record<string, unknown>>(
-      getRefreshMetadataPath(chain, address, identifier),
-      {},
-    )
+    let path = getRefreshMetadataPath(chain, address, identifier)
+    if (ignoreCachedItemUrls !== undefined) {
+      path += `?ignoreCachedItemUrls=${ignoreCachedItemUrls}`
+    }
+    return this.fetcher.post<Record<string, unknown>>(path, {})
   }
 
   /**

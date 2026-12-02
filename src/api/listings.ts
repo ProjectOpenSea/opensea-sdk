@@ -63,17 +63,22 @@ export class ListingsAPI {
    * @param collectionSlug The collection slug
    * @param tokenId The token ID
    * @param includePrivateListings Whether to include private listings (default: false)
+   * @param contractAddress The token's contract. Needed in a collection that spans several
+   *   contracts, where the same token ID can exist on more than one of them.
    */
   async getBestListing(
     collectionSlug: string,
     tokenId: string | number,
     includePrivateListings?: boolean,
+    contractAddress?: string,
   ): Promise<GetBestListingResponse> {
+    const query = {
+      ...(includePrivateListings !== undefined && { includePrivateListings }),
+      ...(contractAddress !== undefined && { contractAddress }),
+    }
     const response = await this.fetcher.get<GetBestListingResponse>(
       getBestListingAPIPath(collectionSlug, tokenId),
-      includePrivateListings !== undefined
-        ? { includePrivateListings }
-        : undefined,
+      Object.keys(query).length > 0 ? query : undefined,
     )
     return response
   }

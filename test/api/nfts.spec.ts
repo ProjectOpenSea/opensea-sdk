@@ -624,6 +624,32 @@ describe("API: NFTsAPI", () => {
       expect(result).toEqual(mockResponse)
     })
 
+    test("sends ignoreCachedItemUrls in the query when set", async () => {
+      mockPost.mockResolvedValue({ success: true })
+
+      await nftsAPI.refreshNFTMetadata(
+        "0xcontract123",
+        "1234",
+        Chain.Mainnet,
+        true,
+      )
+      await nftsAPI.refreshNFTMetadata(
+        "0xcontract123",
+        "1234",
+        Chain.Mainnet,
+        false,
+      )
+
+      const path = `/api/v2/chain/${Chain.Mainnet}/contract/0xcontract123/nfts/1234/refresh`
+      expect(mockPost.mock.calls[0][0]).toBe(
+        `${path}?ignoreCachedItemUrls=true`,
+      )
+      expect(mockPost.mock.calls[1][0]).toBe(
+        `${path}?ignoreCachedItemUrls=false`,
+      )
+      expect(mockPost.mock.calls[0][1]).toEqual({})
+    })
+
     test("refreshes metadata with custom chain parameter", async () => {
       const mockResponse = { success: true } as unknown
 

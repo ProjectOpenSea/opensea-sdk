@@ -148,13 +148,17 @@ export class OffersAPI {
 
   /**
    * Gets the best offer for a given token.
+   * @param contractAddress The token's contract. Needed in a collection that spans several
+   *   contracts, where the same token ID can exist on more than one of them.
    */
   async getBestOffer(
     collectionSlug: string,
     tokenId: string | number,
+    contractAddress?: string,
   ): Promise<GetBestOfferResponse> {
     const response = await this.fetcher.get<GetBestOfferResponse>(
       getBestOfferAPIPath(collectionSlug, tokenId),
+      contractAddress !== undefined ? { contractAddress } : undefined,
     )
     return response
   }
@@ -252,16 +256,23 @@ export class OffersAPI {
 
   /**
    * Gets all active offers for a specific NFT.
+   * @param contractAddress The token's contract. Needed in a collection that spans several
+   *   contracts, where the same token ID can exist on more than one of them.
    */
   async getOffersByNFT(
     collectionSlug: string,
     identifier: string | number,
     limit?: number,
     next?: string,
+    contractAddress?: string,
   ): Promise<GetOffersResponse> {
     return this.fetcher.get<GetOffersResponse>(
       getOffersByNFTPath(collectionSlug, identifier),
-      { limit, next },
+      {
+        limit,
+        next,
+        ...(contractAddress !== undefined && { contractAddress }),
+      },
     )
   }
 

@@ -236,6 +236,37 @@ describe("API: ListingsAPI", () => {
       expect(result.orderHash).toBe("0xabc123")
     })
 
+    test("passes contractAddress as a query arg when set", async () => {
+      mockGet.mockResolvedValue({ orderHash: "0xabc" })
+
+      await listingsAPI.getBestListing(
+        "test-collection",
+        "1234",
+        undefined,
+        "0xcontract",
+      )
+
+      expect(mockGet.mock.calls[0][1]).toEqual({
+        contractAddress: "0xcontract",
+      })
+    })
+
+    test("passes contractAddress with includePrivateListings", async () => {
+      mockGet.mockResolvedValue({ orderHash: "0xabc" })
+
+      await listingsAPI.getBestListing(
+        "test-collection",
+        "1234",
+        false,
+        "0xcontract",
+      )
+
+      expect(mockGet.mock.calls[0][1]).toEqual({
+        includePrivateListings: false,
+        contractAddress: "0xcontract",
+      })
+    })
+
     test("fetches best listing for a token with number tokenId", async () => {
       const mockResponse: GetBestListingResponse = {
         orderHash: "0xdef",

@@ -412,6 +412,16 @@ describe("API: OffersAPI", () => {
       expect(result.orderHash).toBe("0xbest123")
     })
 
+    test("passes contractAddress as a query arg when set", async () => {
+      mockGet.mockResolvedValue({ orderHash: "0xbest" })
+
+      await offersAPI.getBestOffer("test-collection", "1234", "0xcontract")
+
+      expect(mockGet.mock.calls[0][1]).toEqual({
+        contractAddress: "0xcontract",
+      })
+    })
+
     test("fetches best offer with number tokenId", async () => {
       const mockResponse: GetBestOfferResponse = {
         orderHash: "0xdef",
@@ -1146,6 +1156,26 @@ describe("API: OffersAPI", () => {
         limit: 50,
         next: "cursor-prev",
       })
+    })
+
+    test("passes contractAddress alongside pagination when set", async () => {
+      mockGet.mockResolvedValue({ offers: [], next: undefined })
+
+      await offersAPI.getOffersByNFT("azuki", "1", 50, undefined, "0xcontract")
+
+      expect(mockGet.mock.calls[0][1]).toEqual({
+        limit: 50,
+        next: undefined,
+        contractAddress: "0xcontract",
+      })
+    })
+
+    test("leaves contractAddress out of the query when unset", async () => {
+      mockGet.mockResolvedValue({ offers: [], next: undefined })
+
+      await offersAPI.getOffersByNFT("azuki", "1", 50)
+
+      expect(mockGet.mock.calls[0][1]).not.toHaveProperty("contractAddress")
     })
 
     test("throws error on API failure", async () => {

@@ -1,5 +1,12 @@
 # @opensea/sdk
 
+## 16.1.0
+
+### Minor Changes
+
+- e2d217e: Add an optional `contractAddress` argument to `api.offers.getBestOffer`, `api.offers.getOffersByNFT` and `api.listings.getBestListing`. It is sent as `contract_address` and picks which contract the token belongs to in a collection that spans several contracts, where the same token ID can exist on more than one of them.
+- e34e32f: Add `collection` to `GetNFTsByAccountOptions`, so `api.nfts.getNFTsByAccount` can return only the account's NFTs in one collection, and an optional `ignoreCachedItemUrls` argument to `api.nfts.refreshNFTMetadata`, sent the same way `validateMetadata` sends it.
+
 ## 16.0.0
 
 ### Major Changes

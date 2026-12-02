@@ -198,6 +198,8 @@ for (const nft of nfts) {
 
 It changes only the automatic hiding. NFTs the account holder hid themselves are still not returned, and NFTs removed for policy violations are not surfaced by it.
 
+`options.collection` takes a collection slug and returns only the account's NFTs in that collection. It is sent as `collection` and left off when unset.
+
 ```typescript
 const { nfts: withAirdrops } = await openseaSDK.api.nfts.getNFTsByAccount(
   "0xfBa662e1a8e91a350702cF3b87D0C2d2Fb4BA57F",
@@ -269,11 +271,12 @@ await openseaSDK.api.nfts.refreshNFTMetadata(
 
 **Parameters:**
 
-| Parameter    | Type   | Required | Description                            |
-| ------------ | ------ | -------- | -------------------------------------- |
-| `address`    | string | Yes      | The NFT contract address               |
-| `identifier` | string | Yes      | The token ID                           |
-| `chain`      | Chain  | No       | The blockchain (defaults to SDK chain) |
+| Parameter              | Type    | Required | Description                                            |
+| ---------------------- | ------- | -------- | ------------------------------------------------------ |
+| `address`              | string  | Yes      | The NFT contract address                               |
+| `identifier`           | string  | Yes      | The token ID                                           |
+| `chain`                | Chain   | No       | The blockchain (defaults to SDK chain)                 |
+| `ignoreCachedItemUrls` | boolean | No       | Re-fetch from source instead of using cached item URLs |
 
 **Returns:** Response object from the API.
 
@@ -589,11 +592,12 @@ console.log(`Seller: ${listing.protocolData?.parameters.offerer}`);
 
 **Parameters:**
 
-| Parameter                | Type             | Required | Description                               |
-| ------------------------ | ---------------- | -------- | ----------------------------------------- |
-| `collectionSlug`         | string           | Yes      | Collection slug                           |
-| `tokenId`                | string \| number | Yes      | Token ID                                  |
-| `includePrivateListings` | boolean          | No       | Include private listings (default: false) |
+| Parameter                | Type             | Required | Description                                                   |
+| ------------------------ | ---------------- | -------- | ------------------------------------------------------------- |
+| `collectionSlug`         | string           | Yes      | Collection slug                                               |
+| `tokenId`                | string \| number | Yes      | Token ID                                                      |
+| `includePrivateListings` | boolean          | No       | Include private listings (default: false)                     |
+| `contractAddress`        | string           | No       | Token contract, for a collection that spans several contracts |
 
 **Returns:** `GetBestListingResponse` with the lowest-priced active listing.
 
@@ -727,10 +731,11 @@ console.log(`Offerer: ${offer.protocolData?.parameters.offerer}`);
 
 **Parameters:**
 
-| Parameter        | Type             | Required | Description     |
-| ---------------- | ---------------- | -------- | --------------- |
-| `collectionSlug` | string           | Yes      | Collection slug |
-| `tokenId`        | string \| number | Yes      | Token ID        |
+| Parameter         | Type             | Required | Description                                                   |
+| ----------------- | ---------------- | -------- | ------------------------------------------------------------- |
+| `collectionSlug`  | string           | Yes      | Collection slug                                               |
+| `tokenId`         | string \| number | Yes      | Token ID                                                      |
+| `contractAddress` | string           | No       | Token contract, for a collection that spans several contracts |
 
 **Returns:** `GetBestOfferResponse` with the highest offer.
 
@@ -761,12 +766,13 @@ offers.forEach((offer) => {
 
 **Parameters:**
 
-| Parameter        | Type             | Required | Description              |
-| ---------------- | ---------------- | -------- | ------------------------ |
-| `collectionSlug` | string           | Yes      | Collection slug          |
-| `identifier`     | string \| number | Yes      | Token ID                 |
-| `limit`          | number           | No       | Number of offers (1-100) |
-| `next`           | string           | No       | Pagination cursor        |
+| Parameter         | Type             | Required | Description                                                   |
+| ----------------- | ---------------- | -------- | ------------------------------------------------------------- |
+| `collectionSlug`  | string           | Yes      | Collection slug                                               |
+| `identifier`      | string \| number | Yes      | Token ID                                                      |
+| `limit`           | number           | No       | Number of offers (1-100)                                      |
+| `next`            | string           | No       | Pagination cursor                                             |
+| `contractAddress` | string           | No       | Token contract, for a collection that spans several contracts |
 
 **Returns:** `GetOffersResponse` containing:
 

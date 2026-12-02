@@ -31,8 +31,6 @@ const INTENTIONALLY_OMITTED: Record<string, Record<string, string>> = {
   GetNFTsByAccountOptions: {
     limit: "positional argument 2 of getNFTsByAccount",
     next: "positional argument 3 of getNFTsByAccount",
-    // A real gap rather than a decision: nothing in the SDK sends it yet.
-    collection: "not exposed by the SDK",
   },
 }
 
@@ -80,7 +78,7 @@ const GET_EVENTS_FIELDS = [
 ] as const
 // Only the non-pagination filters; the endpoint's other query parameters are
 // recorded in INTENTIONALLY_OMITTED above.
-const GET_NFTS_BY_ACCOUNT_FIELDS = ["includeAutoHidden"] as const
+const GET_NFTS_BY_ACCOUNT_FIELDS = ["includeAutoHidden", "collection"] as const
 
 const NFT_GROUP_FACET_FILTER_FIELDS = [
   "franchise",
@@ -357,6 +355,27 @@ describe("query arg serialization", () => {
     expect(url.searchParams.has("includeAutoHidden")).toBe(false)
   })
 
+  it("sends the account NFTs collection filter as collection", async () => {
+    const url = await urlFor(api =>
+      api.nfts.getNFTsByAccount("0xabc", undefined, undefined, Chain.Mainnet, {
+        collection: "pudgypenguins",
+      }),
+    )
+
+    expect(url.searchParams.get("collection")).toBe("pudgypenguins")
+  })
+
+  it("omits collection from the account NFTs request when unset", async () => {
+    const url = await urlFor(api =>
+      api.nfts.getNFTsByAccount("0xabc", 5, undefined, Chain.Mainnet, {
+        includeAutoHidden: true,
+      }),
+    )
+
+    expect(url.searchParams.has("collection")).toBe(false)
+    expect(url.searchParams.get("include_auto_hidden")).toBe("true")
+  })
+
   it("sends include_auto_hidden=false when the caller asks for false", async () => {
     // Pinned separately from the true case so a serializer that coerced every
     // set value to "true" could not pass both.
@@ -468,5 +487,59 @@ describe("query arg serialization", () => {
 
     expect(url.searchParams.has("chain")).toBe(false)
     expect(url.searchParams.get("limit")).toBe("5")
+  })
+
+  const CONTRACT = "0x0000000000000000000000000000000000000abc"
+
+  it.each([
+    {
+      endpoint: "getBestOffer",
+      call: (api: OpenSeaAPI) =>
+        api.offers.getBestOffer("cards", "7", CONTRACT),
+      path: "/api/v2/offers/collection/cards/nfts/7/best",
+    },
+    {
+      endpoint: "getOffersByNFT",
+      call: (api: OpenSeaAPI) =>
+        api.offers.getOffersByNFT("cards", "7", 5, undefined, CONTRACT),
+      path: "/api/v2/offers/collection/cards/nfts/7",
+    },
+    {
+      endpoint: "getBestListing",
+      call: (api: OpenSeaAPI) =>
+        api.listings.getBestListing("cards", "7", true, CONTRACT),
+      path: "/api/v2/listings/collection/cards/nfts/7/best",
+    },
+  ])("$endpoint sends the token's contract as contract_address", async ({
+    call,
+    path,
+  }) => {
+    const url = await urlFor(call)
+
+    expect(url.pathname).toBe(path)
+    expect(url.searchParams.get("contract_address")).toBe(CONTRACT)
+    expect(url.searchParams.has("contractAddress")).toBe(false)
+  })
+
+  it.each([
+    {
+      endpoint: "getBestOffer",
+      call: (api: OpenSeaAPI) => api.offers.getBestOffer("cards", "7"),
+    },
+    {
+      endpoint: "getOffersByNFT",
+      call: (api: OpenSeaAPI) => api.offers.getOffersByNFT("cards", "7", 5),
+    },
+    {
+      endpoint: "getBestListing",
+      call: (api: OpenSeaAPI) =>
+        api.listings.getBestListing("cards", "7", true),
+    },
+  ])("$endpoint omits contract_address when the caller does not set it", async ({
+    call,
+  }) => {
+    const url = await urlFor(call)
+
+    expect(url.searchParams.has("contract_address")).toBe(false)
   })
 })
