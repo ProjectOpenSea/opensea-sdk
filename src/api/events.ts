@@ -9,6 +9,7 @@ import type { Fetcher } from "./fetcher"
 import {
   encodeTraitsParam,
   type GetEventsArgs,
+  type GetEventsByAccountArgs,
   type GetEventsByCollectionArgs,
   type GetEventsResponse,
 } from "./types"
@@ -49,7 +50,7 @@ export class EventsAPI {
    */
   async getEventsByAccount(
     address: string,
-    args?: GetEventsArgs,
+    args?: GetEventsByAccountArgs,
   ): Promise<GetEventsResponse> {
     const response = await this.fetcher.get<GetEventsResponse>(
       getEventsByAccountAPIPath(address),

@@ -687,6 +687,11 @@ export type SaleEvent = BaseEvent & {
   buyer: string
   /** NFT involved in the sale */
   nft: EventAsset
+  /**
+   * Marketplace where the sale happened, such as `opensea`, `blur`, or `magiceden`. `null` when
+   * the sale has no marketplace attribution.
+   */
+  marketplace?: string | null
 }
 
 /**
@@ -749,6 +754,16 @@ export interface GetEventsArgs {
    * longer sends it there rather than implying a filter that never applied.
    */
   chain?: string
+}
+
+/**
+ * Query args for {@link EventsAPI.getEventsByAccount}.
+ *
+ * @category API Query Args
+ */
+export interface GetEventsByAccountArgs extends GetEventsArgs {
+  /** Collection slug to filter by. The API returns 404 for an unknown slug. */
+  collection?: string
 }
 
 /**

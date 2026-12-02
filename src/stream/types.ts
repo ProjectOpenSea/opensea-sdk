@@ -179,6 +179,14 @@ export type Transaction = {
 
 export interface ItemSoldEventPayload extends BaseOrderEventPayload {
   listing_type: string
+  /**
+   * Marketplace the sale happened on, such as `"opensea"`, `"blur"` or
+   * `"tensor"`. `null` when the sale has no marketplace attribution, for
+   * example an EVM Seaport fill whose calldata carries no marketplace tag. Such
+   * a sale may still have gone through OpenSea, so `null` does not mean "not
+   * OpenSea". Absent on events from servers that predate the field.
+   */
+  marketplace?: string | null
   closing_date: string
   transaction: Transaction
   sale_price: string

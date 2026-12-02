@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  test,
+  vi,
+} from "vitest"
 import {
   type ClientConfig,
   EventType,
+  type ItemSoldEvent,
+  type ItemSoldEventPayload,
   LogLevel,
   type OnClientEvent,
   OpenSeaStreamClient,
@@ -174,6 +184,43 @@ describe("event streams", () => {
 
       server.send(frame)
       expect(onItemListed).toBeCalledTimes(2)
+    })
+  }
+})
+
+describe("item_sold marketplace", () => {
+  test("is typed as optional and nullable", () => {
+    expectTypeOf<ItemSoldEventPayload["marketplace"]>().toEqualTypeOf<
+      string | null | undefined
+    >()
+  })
+
+  for (const marketplace of ["blur", null, undefined]) {
+    test(`delivers marketplace ${String(marketplace)} to onItemSold`, async () => {
+      streamClient = new OpenSeaStreamClient(clientOpts)
+      const received: ItemSoldEvent[] = []
+      streamClient.onItemSold("c1", event => {
+        received.push(event)
+      })
+
+      await Promise.resolve()
+      const payload =
+        marketplace === undefined
+          ? { sale_price: "1" }
+          : { sale_price: "1", marketplace }
+      server.send(
+        encode({
+          topic: collectionTopic("c1"),
+          event: EventType.ITEM_SOLD,
+          payload: mockEvent(EventType.ITEM_SOLD, payload),
+        }),
+      )
+
+      expect(received).toHaveLength(1)
+      expect(received[0].payload.marketplace).toBe(marketplace)
+      expect("marketplace" in received[0].payload).toBe(
+        marketplace !== undefined,
+      )
     })
   }
 })

@@ -261,10 +261,13 @@ const { assetEvents } = await openseaSDK.api.events.getEventsByAccount(
   "0x...", // Account address
   {
     eventType: AssetEventType.SALE,
+    collection: "cool-cats-nft", // Optional collection slug
     limit: 20,
   },
 );
 ```
+
+Sale events carry `marketplace`, the venue the sale happened on (`opensea`, `blur`, `magiceden`, and so on), or `null` when the sale has no marketplace attribution.
 
 ### Events by collection
 

@@ -11,7 +11,10 @@ const unsubscribe = client.onItemListed("doodles-official", event => {
 })
 
 // Sales across every collection
-client.onItemSold("*", event => console.log(event.payload.sale_price))
+client.onItemSold("*", event => {
+  // marketplace is null when the sale has no marketplace attribution
+  console.log(event.payload.sale_price, event.payload.marketplace)
+})
 
 // Several event types at once, filtered server-side
 client.onEvents(

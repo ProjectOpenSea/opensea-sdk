@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest"
+import { OpenSeaAPI } from "../../src/api/api"
 import { EventsAPI } from "../../src/api/events"
 import {
   AssetEventType,
@@ -281,6 +282,20 @@ describe("API: EventsAPI", () => {
 
       expect(mockGet.mock.calls[0][1]).toEqual({
         chain: Chain.Polygon,
+        eventType: "sale",
+      })
+    })
+
+    test("forwards the collection filter", async () => {
+      mockGet.mockResolvedValue({ assetEvents: [], next: undefined })
+
+      await eventsAPI.getEventsByAccount("0x123", {
+        collection: "boredapeyachtclub",
+        eventType: "sale",
+      })
+
+      expect(mockGet.mock.calls[0][1]).toEqual({
+        collection: "boredapeyachtclub",
         eventType: "sale",
       })
     })
@@ -667,6 +682,54 @@ describe("API: EventsAPI", () => {
       expect(result.assetEvents[0].eventType).toBe(AssetEventType.TRANSFER)
       expect((result.assetEvents[0] as TransferEvent).fromAddress).toBe("0x111")
       expect((result.assetEvents[0] as TransferEvent).toAddress).toBe("0x222")
+    })
+  })
+
+  describe("sale event marketplace", () => {
+    const saleEventsFrom = async (marketplace: string | null) => {
+      const fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            asset_events: [
+              {
+                event_type: "sale",
+                event_timestamp: 1234567890,
+                chain: "ethereum",
+                quantity: 1,
+                transaction: "0xabc",
+                order_hash: "0xdef",
+                protocol_address: "0x123",
+                closing_date: 1234567890,
+                seller: "0x111",
+                buyer: "0x222",
+                marketplace,
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      try {
+        const api = new OpenSeaAPI({ apiKey: "key" })
+        const result = await api.events.getEventsByAccount("0x222", {
+          eventType: "sale",
+        })
+        return result.assetEvents as SaleEvent[]
+      } finally {
+        fetchStub.mockRestore()
+      }
+    }
+
+    test("surfaces the marketplace the sale happened on", async () => {
+      const [sale] = await saleEventsFrom("blur")
+
+      expect(sale.marketplace).toBe("blur")
+    })
+
+    test("keeps null for a sale with no marketplace attribution", async () => {
+      const [sale] = await saleEventsFrom(null)
+
+      expect(sale).toHaveProperty("marketplace", null)
     })
   })
 })

@@ -1,5 +1,17 @@
 # @opensea/sdk
 
+## 15.1.0
+
+### Minor Changes
+
+- c8a64d5: `SaleEvent` has `marketplace`, the venue the sale happened on (`opensea`, `blur`, `magiceden`, and others), or `null` when the sale has no marketplace attribution. `getEventsByAccount` takes `GetEventsByAccountArgs`, which adds a `collection` slug filter; an unknown slug returns a 404.
+- 7cbb989: Stream: type the `marketplace` field on `item_sold` payloads (`ItemSoldEventPayload.marketplace`). It names the marketplace the sale happened on, such as `"opensea"`, `"blur"` or `"tensor"`, and is `null` when the sale has no marketplace attribution. It is optional because events from servers that predate the field omit it.
+
+### Patch Changes
+
+- Updated dependencies [c8a64d5]
+  - @opensea/api-types@0.20.6
+
 ## 15.0.0
 
 ### Major Changes

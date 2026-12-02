@@ -275,6 +275,15 @@ describe("query arg serialization", () => {
     expect(url.searchParams.has("eventType")).toBe(false)
   })
 
+  it("sends the account events collection filter as collection", async () => {
+    const url = await urlFor(api =>
+      api.events.getEventsByAccount("0x123", { collection: "pudgypenguins" }),
+    )
+
+    expect(url.pathname).toBe("/api/v2/events/accounts/0x123")
+    expect(url.searchParams.get("collection")).toBe("pudgypenguins")
+  })
+
   it("repeats chains on the token endpoints", async () => {
     const url = await urlFor(api =>
       api.tokens.getTrendingTokens({ chains: ["ethereum", "solana"] }),

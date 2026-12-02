@@ -1175,6 +1175,7 @@ const { assetEvents } = await openseaSDK.api.events.getEventsByAccount(
   "0xfBa662e1a8e91a350702cF3b87D0C2d2Fb4BA57F",
   {
     eventType: AssetEventType.SALE,
+    collection: "boredapeyachtclub",
     limit: 100,
   },
 );
@@ -1182,10 +1183,12 @@ const { assetEvents } = await openseaSDK.api.events.getEventsByAccount(
 
 **Parameters:**
 
-| Parameter | Type          | Required | Description             |
-| --------- | ------------- | -------- | ----------------------- |
-| `address` | string        | Yes      | Account address         |
-| `args`    | GetEventsArgs | No       | Event filtering options |
+| Parameter | Type                   | Required | Description             |
+| --------- | ---------------------- | -------- | ----------------------- |
+| `address` | string                 | Yes      | Account address         |
+| `args`    | GetEventsByAccountArgs | No       | Event filtering options |
+
+`GetEventsByAccountArgs` adds `collection` (a collection slug) to `GetEventsArgs`. An unknown slug returns a 404.
 
 **Returns:** `GetEventsResponse` with account events.
 
@@ -1278,6 +1281,7 @@ type SaleEvent = {
   transaction: "0x...",
   seller: "0x...",
   buyer: "0x...",
+  marketplace: "opensea", // or "blur", "magiceden", ...; null when unattributed
   payment: {
     quantity: "1000000000000000000",
     tokenAddress: "0x0000000000000000000000000000000000000000",
