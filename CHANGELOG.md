@@ -1,5 +1,19 @@
 # @opensea/sdk
 
+## 16.2.0
+
+### Minor Changes
+
+- 8421f2f: Add read methods and commands for recent public pack pulls and API key information.
+
+### Patch Changes
+
+- f0fe2ff: Sync the account pack rip history OpenAPI types and recognize the `read:packs` wallet auth scope.
+- 5651b44: Update the standalone examples to pnpm 12.26.0 without changing their project dependencies or allowing additional build scripts. Keep viem types compatible between development builds of the SDKs and wallet adapters.
+- Updated dependencies [020310e]
+- Updated dependencies [f0fe2ff]
+  - @opensea/api-types@0.20.7
+
 ## 16.1.0
 
 ### Minor Changes

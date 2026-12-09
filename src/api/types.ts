@@ -4,6 +4,7 @@ import type {
   AccountResolveResponse,
   AccountSearchResponse as ApiAccountSearchResponse,
   AgentProfileRelationshipsResponse as ApiAgentProfileRelationshipsResponse,
+  ApiKeyInfoResponse as ApiApiKeyInfoResponse,
   BuildOfferResponse as ApiBuildOfferResponse,
   CancelResponse as ApiCancelResponse,
   CollectionPfpProfilesResponse as ApiCollectionPfpProfilesResponse,
@@ -17,6 +18,7 @@ import type {
   Offer as ApiOffer,
   Order as ApiOrder,
   OrderAsset as ApiOrderAsset,
+  PackPullsResponse as ApiPackPullsResponse,
   Payment as ApiPayment,
   Price as ApiPrice,
   SearchResponse as ApiSearchResponse,
@@ -83,6 +85,10 @@ import type { Camelize } from "../utils/case"
 // SDK consumer view (the fetcher camelizes responses at the boundary; see
 // utils/case.ts). Narrowing intersections preserve `OrderType`/`OrderStatus`
 // enums and the seaport-js `OrderWithCounter` shape on `protocolData`.
+export type ApiKeyInfoResponse = Camelize<ApiApiKeyInfoResponse>
+export type PackPullsResponse = Camelize<ApiPackPullsResponse>
+export type GetPackPullsArgs = Camelize<OperationQueryParams<"get_pack_pulls">>
+
 export type OrderAsset = Camelize<ApiOrderAsset>
 export type Price = Camelize<ApiPrice>
 

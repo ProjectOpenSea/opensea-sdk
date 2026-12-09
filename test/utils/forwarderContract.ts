@@ -24,6 +24,7 @@ export const NAMESPACED: Record<string, string> = {
   CollectionsAPI: "collections",
   DropsAPI: "drops",
   EventsAPI: "events",
+  KeyInfoAPI: "keyInfo",
   ListingsAPI: "listings",
   NFTsAPI: "nfts",
   OffersAPI: "offers",

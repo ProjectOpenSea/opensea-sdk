@@ -12,6 +12,7 @@ import type { AuthScope } from "@opensea/api-types"
 export const OPENSEA_SCOPES = {
   READ_ELIGIBILITY: "read:eligibility",
   READ_FAVORITES: "read:favorites",
+  READ_PACKS: "read:packs",
   READ_SOCIAL: "read:social",
   READ_TOOLS: "read:tools",
   READ_WALLETS: "read:wallets",

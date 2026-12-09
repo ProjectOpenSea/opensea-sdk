@@ -6,6 +6,7 @@ import type { ChainsAPI } from "../../src/api/chains"
 import type { CollectionsAPI } from "../../src/api/collections"
 import type { DropsAPI } from "../../src/api/drops"
 import type { EventsAPI } from "../../src/api/events"
+import type { KeyInfoAPI } from "../../src/api/keyInfo"
 import type { ListingsAPI } from "../../src/api/listings"
 import type { NFTsAPI } from "../../src/api/nfts"
 import type { OffersAPI } from "../../src/api/offers"
@@ -54,6 +55,7 @@ type Namespaces = {
   collections: CollectionsAPI
   drops: DropsAPI
   events: EventsAPI
+  keyInfo: KeyInfoAPI
   listings: ListingsAPI
   nfts: NFTsAPI
   offers: OffersAPI
@@ -88,6 +90,7 @@ describe("sub-client reachability", () => {
       "collections",
       "drops",
       "events",
+      "keyInfo",
       "listings",
       "nfts",
       "offers",

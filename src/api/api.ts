@@ -21,6 +21,7 @@ import { CollectionsAPI } from "./collections"
 import { DropsAPI } from "./drops"
 import { EventsAPI } from "./events"
 import type { HttpMethod, PostOptions } from "./fetcher"
+import { KeyInfoAPI } from "./keyInfo"
 import { ListingsAPI } from "./listings"
 import { NFTsAPI } from "./nfts"
 import { OffersAPI } from "./offers"
@@ -90,6 +91,7 @@ export class OpenSeaAPI {
   public readonly events: EventsAPI
   public readonly tokens: TokensAPI
   public readonly chains: ChainsAPI
+  public readonly keyInfo: KeyInfoAPI
   public readonly drops: DropsAPI
   public readonly transactions: TransactionsAPI
   public readonly assets: AssetsAPI
@@ -143,6 +145,7 @@ export class OpenSeaAPI {
     this.searchAPI = new SearchAPI(fetcher)
     this.tokens = new TokensAPI(fetcher)
     this.chains = new ChainsAPI(fetcher)
+    this.keyInfo = new KeyInfoAPI(fetcher)
     this.drops = new DropsAPI(fetcher)
     this.transactions = new TransactionsAPI(fetcher)
     this.assets = new AssetsAPI(fetcher)

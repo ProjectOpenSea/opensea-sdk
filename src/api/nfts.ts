@@ -12,6 +12,7 @@ import {
   getNFTMetadataPath,
   getNFTOwnersPath,
   getNFTPath,
+  getPackPullsPath,
   getRefreshMetadataPath,
   getValidateMetadataPath,
 } from "./apiPaths"
@@ -29,12 +30,14 @@ import {
   type GetNFTsByAccountOptions,
   type GetNFTsByGroupArgs,
   type GetNFTsByGroupResponse,
+  type GetPackPullsArgs,
   type ListAccountNFTsResponse,
   type ListNFTsResponse,
   type NFTOwnersArgs,
   type NftAnalyticsResponse,
   type NftBatchResponse,
   type OwnersPaginatedResponse,
+  type PackPullsResponse,
   type TraitFilter,
   type ValidateMetadataResponse,
 } from "./types"
@@ -47,6 +50,11 @@ export class NFTsAPI {
     private fetcher: Fetcher,
     private chain: Chain,
   ) {}
+
+  /** Get public pack pulls, keeping filters unchanged while following the cursor. */
+  async getPackPulls(args: GetPackPullsArgs = {}): Promise<PackPullsResponse> {
+    return this.fetcher.get<PackPullsResponse>(getPackPullsPath(), args)
+  }
 
   /**
    * Fetch multiple NFTs for a collection. Pass `traits` to filter server-side

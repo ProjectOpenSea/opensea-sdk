@@ -30,6 +30,10 @@ export const segment = (value: string | number) => {
   return encodeURIComponent(raw)
 }
 
+export const getPackPullsPath = () => `${API_V2_PREFIX}/packs/pulls`
+
+export const getApiKeyInfoPath = () => `${API_V2_PREFIX}/auth/keys/info`
+
 export const getPostListingPath = (chain: Chain, protocol: OrderProtocol) => {
   return `${API_V2_PREFIX}/orders/${segment(chain)}/${segment(protocol)}/listings`
 }

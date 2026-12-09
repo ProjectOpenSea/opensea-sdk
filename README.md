@@ -78,13 +78,21 @@ and offers requires an adapter that supports typed-data signing
 ## Calling the API
 
 `sdk.api` groups methods by domain: `accounts`, `assets`, `chains`, `collections`, `drops`,
-`events`, `listings`, `nfts`, `offers`, `orders`, `tokens`, `tools` (beta), `transactions` and
+`events`, `keyInfo`, `listings`, `nfts`, `offers`, `orders`, `signals`, `tokens`, `tools` (beta), `transactions` and
 `walletAuth`. For example, `sdk.api.collections.getCollection(slug)` or
 `sdk.api.offers.getAllOffers(...)`. Search is the one flat method: `sdk.api.search(args)`.
 
 Version 14 removed the older flat methods such as `sdk.api.getCollection(slug)`. Each one maps to
 the namespaced method of the same name, except four that were renamed; see the
 [API reference](developerDocs/api-reference.md#calling-the-api).
+
+### Pack pulls and API key information
+
+```ts
+const pulls = await sdk.api.nfts.getPackPulls({ window: "week", limit: 10 })
+const next = pulls.next // pass as cursor with the same filters for the next page
+const keyInfo = await sdk.api.keyInfo.getApiKeyInfo()
+```
 
 ### Optional discovery data
 
