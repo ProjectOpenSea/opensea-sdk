@@ -1,5 +1,27 @@
 # @opensea/sdk
 
+## 16.3.0
+
+### Minor Changes
+
+- c28ff8d: Add `OpenSeaStreamV2Client` to `@opensea/sdk/stream` for Stream API v2.
+
+  - `subscribe({ collections?, events?, since? }, handler)` delivers `{ type, seq, message }`, where `seq` is the event's stream ID. Omit `collections` for every collection and `events` for every type. `since` replays events after a stream ID, as far back as the server keeps (about 5 minutes).
+  - Connects to `wss://stream-api.opensea.io` by default (v2 is served under `/subscribe`); `stream-api-v2.opensea.io` is also accepted.
+  - Subscriptions share sockets: up to 50 collections per socket (`maxCollectionsPerSocket`), with every-collection subscriptions on one more.
+  - A dropped socket reconnects and resumes without losing or repeating events. If it can't (the server no longer has the missed events, or `maxFailedConnects` attempts in a row fail), the socket stops and `onError` receives a `StreamV2GapError` or `StreamV2ConnectionError`. Both carry `since`, the stream ID to pass to `subscribe` to resume: the last one delivered, or for a gap the last one lost.
+  - Each socket sends `{"type":"ping"}` every 30 seconds once subscribed. The server closes a client that sends nothing for two minutes, so a client that vanished without closing its socket stops holding a server session. It does not answer the server's pings.
+  - `subscribe` throws for an event type that isn't an `EventType`. A request the server refuses (close codes 4400-4499, e.g. a `since` in the future) stops the socket at once and reports a `StreamV2ConnectionError` with the server's reason, without retrying.
+
+  **Deprecated:** `OpenSeaStreamClient` (Stream API v1) is marked `@deprecated` in favor of `OpenSeaStreamV2Client`.
+
+  **API keys are now sent in the `X-API-KEY` header, not the URL.** Both clients now keep the key out of URLs and logs:
+
+  - Node and Bun send it in the `X-API-KEY` header.
+  - Browsers, whose WebSocket cannot set headers, send it as an `os.key.<key>` WebSocket subprotocol entry. The server never echoes that entry back.
+  - A custom `connectOptions.transport` (e.g. `ws`) gets both.
+  - `OpenSeaStreamClient` previously sent the key as the `token` URL parameter.
+
 ## 16.2.0
 
 ### Minor Changes

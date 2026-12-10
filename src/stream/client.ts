@@ -1,4 +1,5 @@
 import { ENDPOINTS } from "./constants"
+
 import { collectionTopic } from "./helpers"
 import { PhoenixChannelsTransport } from "./transport/phoenix"
 import type { StreamTransport } from "./transport/types"
@@ -22,7 +23,11 @@ import {
 } from "./types"
 
 /**
- * Client for the OpenSea Stream API.
+ * Client for the OpenSea Stream API's Phoenix (v1) protocol.
+ *
+ * @deprecated Use `OpenSeaStreamV2Client`: it resumes after a disconnect without losing
+ * or repeating events, packs collections onto fewer sockets and needs no heartbeat replies.
+ * See the SDK README for migrating.
  *
  * @example
  * ```ts
@@ -63,9 +68,12 @@ export class OpenSeaStreamClient {
     const endpoint = apiUrl || ENDPOINTS[network]
     const { params, ...transportOptions } = connectOptions ?? {}
 
+    // The key goes in the X-API-KEY header (in browsers, a subprotocol entry), keeping it out of
+    // URLs and logs.
     this.transport = new PhoenixChannelsTransport({
       endpoint,
-      params: { token: apiKey, ...params },
+      params: { ...params },
+      apiKey,
       ...transportOptions,
       logger: message => this.debug(message),
     })

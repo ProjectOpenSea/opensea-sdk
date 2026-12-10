@@ -16,3 +16,5 @@
 
 export * from "./client"
 export * from "./types"
+export { OpenSeaStreamV2Client, STREAM_V2_ENDPOINT } from "./v2/client"
+export * from "./v2/types"

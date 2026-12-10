@@ -46,9 +46,83 @@ describe("constructor", () => {
     const transport = getTransport(streamClient)
     expect(transport.protocol()).toBe("ws")
     expect(transport.endpointUrl()).toBe(
-      "ws://localhost:1234/websocket?token=test&vsn=2.0.0",
+      "ws://localhost:1234/websocket?vsn=2.0.0",
     )
     expect(transport.isConnected()).toBe(false)
+  })
+
+  test("a custom transport gets the API key as a header and an os.key subprotocol entry", () => {
+    const opened: { url: string; protocols: unknown; options: unknown }[] = []
+    class RecordingSocket {
+      onopen = null
+      onmessage = null
+      onerror = null
+      onclose = null
+      readyState = 0
+      constructor(url: string, protocols?: unknown, options?: unknown) {
+        opened.push({ url, protocols, options })
+      }
+      send() {}
+      close() {}
+    }
+    streamClient = new OpenSeaStreamClient({
+      ...clientOpts,
+      apiKey: "abc123",
+      connectOptions: { transport: RecordingSocket as never },
+    })
+    streamClient.connect()
+
+    expect(opened).toEqual([
+      {
+        url: "ws://localhost:1234/websocket?vsn=2.0.0",
+        protocols: ["phoenix", "os.key.abc123"],
+        options: { headers: { "X-API-KEY": "abc123" } },
+      },
+    ])
+  })
+
+  test.each([
+    [
+      "a global WebSocket that takes headers gets the X-API-KEY header",
+      false,
+      { protocols: "phoenix", headers: { "X-API-KEY": "abc123" } },
+    ],
+    [
+      "a browser WebSocket gets the API key as an os.key subprotocol entry",
+      true,
+      ["phoenix", "os.key.abc123"],
+    ],
+  ])("%s", (_name, browser, expected) => {
+    const opened: { url: string; second: unknown }[] = []
+    class GlobalSocket {
+      onopen = null
+      onmessage = null
+      onerror = null
+      onclose = null
+      readyState = 0
+      constructor(url: string, second?: unknown) {
+        if (browser && typeof second === "object" && !Array.isArray(second)) {
+          throw new DOMException("invalid subprotocol", "SyntaxError")
+        }
+        opened.push({ url, second })
+      }
+      send() {}
+      close() {}
+    }
+    vi.stubGlobal("WebSocket", GlobalSocket)
+    try {
+      streamClient = new OpenSeaStreamClient({
+        ...clientOpts,
+        apiKey: "abc123",
+      })
+      streamClient.connect()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    expect(opened).toEqual([
+      { url: "ws://localhost:1234/websocket?vsn=2.0.0", second: expected },
+    ])
   })
 
   test("does not read the removed `token` option", () => {
@@ -95,7 +169,7 @@ describe("constructor", () => {
 
     // The dropped options must not leak into the socket URL either.
     expect(getTransport(streamClient).endpointUrl()).toBe(
-      "ws://localhost:1234/websocket?token=legacy&vsn=2.0.0",
+      "ws://localhost:1234/websocket?vsn=2.0.0",
     )
   })
 })

@@ -168,6 +168,7 @@ Each example is a standalone script that CI type-checks against the current sour
 | [order-actions.ts](examples/order-actions.ts) | Get the ordered steps to fulfill a listing on EVM or Solana |
 | [token-activity-stats.ts](examples/token-activity-stats.ts) | Read precomputed trade count and USD volume for a token |
 | [stream-events.ts](examples/stream-events.ts) | Subscribe to marketplace events over WebSocket |
+| [stream-v2.ts](examples/stream-v2.ts) | Subscribe with the Stream API v2 client, and resume after a restart |
 | [response-casing.ts](examples/response-casing.ts) | Type SDK responses correctly, and skip the camelCase conversion |
 
 `OpenSeaAuth` holds the SIWE session, so keep the same instance until you revoke. See the
@@ -176,6 +177,14 @@ Each example is a standalone script that CI type-checks against the current sour
 The stream client (`@opensea/sdk/stream`) runs in Node 22+ and browsers with no extra
 dependencies, and stream events don't count toward your API rate limits. Before version 0.4.0 it
 was published as `@opensea/stream-js`. See the [migration guide](developerDocs/stream-migration.md).
+`OpenSeaStreamV2Client` connects to Stream API v2 (`wss://stream-api.opensea.io/subscribe`). It packs up
+to 50 collections onto each socket, and a dropped socket reconnects and resumes without losing or
+repeating events. Each socket sends a small keepalive every 30 seconds, as the server closes clients
+that send nothing for two minutes. If the server can no longer replay what was missed, the socket stops and `onError`
+receives a `StreamV2GapError`. That error, and a `StreamV2ConnectionError` when the socket gives up,
+carries `since`: the stream ID to pass to `subscribe` to pick up where it stopped. The API key never goes in a URL: it is sent in the `X-API-KEY` header,
+or, in browsers, which can't set WebSocket headers, in the WebSocket subprotocol list.
+`OpenSeaStreamClient`, the Phoenix (v1) client, is deprecated in favor of `OpenSeaStreamV2Client`.
 
 When fulfilling on Solana, run `actions.steps` in order and submit a partially signed transaction
 or Jito bundle exactly as the response directs. Don't rebuild it or broadcast it through a public

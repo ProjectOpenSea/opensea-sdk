@@ -24,6 +24,19 @@ import type {
  */
 
 const VSN = "2.0.0"
+const PHOENIX_SUBPROTOCOL = "phoenix"
+const KEY_SUBPROTOCOL_PREFIX = "os.key."
+const API_KEY_HEADER = "X-API-KEY"
+
+type HeaderWebSocketConstructor = new (
+  url: string,
+  protocols: string[],
+  options: { headers: Record<string, string> },
+) => StreamWebSocket
+type InitWebSocketConstructor = new (
+  url: string,
+  init: { protocols: string; headers: Record<string, string> },
+) => StreamWebSocket
 const DEFAULT_TIMEOUT_MS = 10_000
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 30_000
 const WS_CLOSE_NORMAL = 1000
@@ -60,6 +73,11 @@ export interface PhoenixTransportOptions {
   endpoint: string
   /** Query parameters appended to the socket URL, e.g. the API key. */
   params?: Record<string, string>
+  /**
+   * API key, sent in the `X-API-KEY` header where the WebSocket can send headers and otherwise
+   * as an `os.key.<key>` subprotocol entry.
+   */
+  apiKey?: string
   /** WebSocket implementation. Defaults to the global `WebSocket`. */
   transport?: StreamWebSocketConstructor
   /** Milliseconds to wait for a subscribe acknowledgement. Default 10000. */
@@ -158,6 +176,8 @@ class PhoenixSubscription implements StreamSubscription {
 export class PhoenixChannelsTransport implements StreamTransport {
   private readonly endpoint: string
   private readonly params: Record<string, string>
+  private readonly apiKey: string | undefined
+  private readonly customTransport: boolean
   private readonly webSocketCtor: StreamWebSocketConstructor
   private readonly timeout: number
   private readonly heartbeatIntervalMs: number
@@ -195,6 +215,8 @@ export class PhoenixChannelsTransport implements StreamTransport {
   constructor(options: PhoenixTransportOptions) {
     this.endpoint = options.endpoint.replace(/\/+$/, "")
     this.params = options.params ?? {}
+    this.apiKey = options.apiKey
+    this.customTransport = options.transport !== undefined
     this.timeout = options.timeout ?? DEFAULT_TIMEOUT_MS
     this.heartbeatIntervalMs =
       options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_INTERVAL_MS
@@ -231,6 +253,43 @@ export class PhoenixChannelsTransport implements StreamTransport {
       : "ws"
   }
 
+  /**
+   * Opens the socket with the API key in the `X-API-KEY` header, or in an `os.key.` subprotocol
+   * entry where headers cannot be sent. The server echoes only `phoenix`, never the key.
+   */
+  private openSocket(): StreamWebSocket {
+    const url = this.endpointUrl()
+    if (this.apiKey === undefined) {
+      return new this.webSocketCtor(url)
+    }
+    const headers = { [API_KEY_HEADER]: this.apiKey }
+    const protocols = [
+      PHOENIX_SUBPROTOCOL,
+      KEY_SUBPROTOCOL_PREFIX + this.apiKey,
+    ]
+    if (this.customTransport) {
+      // The `ws` package sends headers from its third argument; others ignore it.
+      return new (this.webSocketCtor as unknown as HeaderWebSocketConstructor)(
+        url,
+        protocols,
+        { headers },
+      )
+    }
+    try {
+      // Node's (undici) and Bun's global WebSocket send headers from an init object; browsers
+      // cannot send headers and throw on it.
+      return new (this.webSocketCtor as unknown as InitWebSocketConstructor)(
+        url,
+        {
+          protocols: PHOENIX_SUBPROTOCOL,
+          headers,
+        },
+      )
+    } catch {
+      return new this.webSocketCtor(url, protocols)
+    }
+  }
+
   // ── Connection lifecycle ───────────────────────────────────────────
 
   connect(): void {
@@ -241,7 +300,7 @@ export class PhoenixChannelsTransport implements StreamTransport {
     this.connectionProven = false
     this.log(`connecting to ${this.endpoint}`)
 
-    const socket = new this.webSocketCtor(this.endpointUrl())
+    const socket = this.openSocket()
     this.socket = socket
 
     socket.onopen = () => this.handleOpen()

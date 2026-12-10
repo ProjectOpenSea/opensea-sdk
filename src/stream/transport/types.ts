@@ -36,7 +36,10 @@ export interface StreamWebSocket {
  * `ws` package, which is only needed on runtimes without a global
  * (Node < 22).
  */
-export type StreamWebSocketConstructor = new (url: string) => StreamWebSocket
+export type StreamWebSocketConstructor = new (
+  url: string,
+  protocols?: string | string[],
+) => StreamWebSocket
 
 /** Handler invoked with the raw decoded payload for a subscribed event. */
 export type StreamMessageHandler = (message: unknown) => void
