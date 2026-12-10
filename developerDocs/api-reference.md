@@ -55,7 +55,7 @@ becomes `sdk.api.collections.getCollection(slug)`:
 | `api.listings` | `createListingActions`, `createListingFulfillmentActions`, `getAllListings`, `getBestListing`, `getBestListings`, `getCrossChainFulfillmentData`, `sweepCollection` |
 | `api.nfts` | `getContract`, `getNFT`, `getNFTAnalytics`, `getNFTCollection`, `getNFTMetadata`, `getNFTOwners`, `getNFTsBatch`, `getNFTsByAccount`, `getNFTsByCollection`, `getNFTsByContract`, `refreshNFTMetadata` |
 | `api.offers` | `buildOffer`, `createOfferActions`, `createOfferFulfillmentActions`, `getAllOffers`, `getBestOffer`, `getCollectionOffers`, `getOffersByNFT`, `getTraitOffers`, `postCollectionOffer` |
-| `api.orders` | `createCancelOrderActions`, `generateFulfillmentData`, `getOrderByHash`, `offchainCancelOrder`, `postListing`, `postOffer` |
+| `api.orders` | `createCancelOrderActions`, `generateFulfillmentData`, `getDurationLimits`, `getOrderByHash`, `offchainCancelOrder`, `postListing`, `postOffer` |
 | `api.tokens` | `executeSwap`, `getAccountTokenActivity`, `getSwapQuote`, `getToken`, `getTokenActivity`, `getTokenActivityStats`, `getTokenGroup`, `getTokenGroups`, `getTokenHolders`, `getTokenLiquidityPools`, `getTokenOhlcv`, `getTokenPriceHistory`, `getTokensBatch`, `getTopTokens`, `getTrendingTokens` |
 | `api.transactions` | `getTransactionReceipt` |
 
@@ -926,6 +926,22 @@ console.log(order.protocolData?.parameters);
 
 **Returns:** `GetOrderByHashResponse` (Offer | Listing)
 
+### Get order duration limits
+
+The minimum and maximum duration to choose from when creating an order, and the standard duration
+presets within them. Order creation runs its own duration checks, so treat these as selection bounds
+rather than exact rejection thresholds. These are the Seaport (EVM) rules; Solana orders do not
+apply them.
+
+```typescript
+const limits = await openseaSDK.api.orders.getDurationLimits("item_offer");
+
+console.log(limits.minDurationSeconds, limits.maxDurationSeconds);
+console.log(limits.presetDurationsSeconds); // shortest first
+```
+
+`orderType` is `item_offer`, `collection_offer`, `trait_offer` or `listing`.
+
 ---
 
 ### Generate fulfillment data
@@ -1774,25 +1790,40 @@ To stay under the limit, paginate instead of making large single requests, cache
 
 ## Error handling
 
+A failed request throws an `OpenSeaApiError`. It carries `statusCode`, the parsed `responseBody`,
+and `codes`: one stable upper-case code per message in the body's `errors`, in the same order.
+Branch on `codes` rather than on the message text, which can change.
+
 ```typescript
+import type { OpenSeaApiError } from "@opensea/sdk";
+
 try {
   const listing = await openseaSDK.api.listings.getBestListing(
     "boredapeyachtclub",
     "1",
   );
 } catch (error) {
-  if (!(error instanceof Error)) {
-    throw error;
-  }
-  if (error.message.includes("Not found")) {
+  const apiError = error as OpenSeaApiError;
+  if (apiError.codes?.includes("NOT_FOUND")) {
     console.log("No matching order found");
-  } else if ((error as { statusCode?: number }).statusCode === 429) {
+  } else if (apiError.codes?.includes("RATE_LIMITED")) {
     console.log("Still rate limited after the SDK's retries");
   } else {
-    console.error("API error:", error.message);
+    console.error("API error:", apiError.message, apiError.codes);
   }
 }
 ```
+
+An error with no specific code carries the generic code for its status: `VALIDATION_ERROR` (400,
+422 and other 4xx), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409),
+`RATE_LIMITED` (429), `TEMPORARILY_UNAVAILABLE` (503 and 504, retry later) or `INTERNAL_ERROR`
+(500). Malformed requests get `INVALID_PARAMETER`, `MISSING_PARAMETER`, `MISSING_HEADER`,
+`MALFORMED_REQUEST_BODY`, `UNSUPPORTED_MEDIA_TYPE`, `PATH_NOT_FOUND` or `INVALID_CURSOR`. Listing and
+offer creation return the specific rejection reason, such as
+`BASIC_ITEM_OFFER_MIN_OUTBID_INCREMENT` or `EXPIRATION_TOO_SOON`. New codes can appear at any time,
+so treat one you do not recognize like the generic code for the status. The body's single `code`
+field is deprecated in favor of `codes`. `codes` is undefined when the body has none, as on swap
+route errors (`routeErrors`) and 405 responses.
 
 ---
 

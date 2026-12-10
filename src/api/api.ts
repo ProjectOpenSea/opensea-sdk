@@ -567,6 +567,10 @@ export class OpenSeaAPI {
     if (responseBody !== undefined) {
       error.responseBody = responseBody
     }
+    const codes = errorCodes(responseBody)
+    if (codes !== undefined) {
+      error.codes = codes
+    }
     return error
   }
 
@@ -592,6 +596,24 @@ export class OpenSeaAPI {
     const rawBody = await response.json().catch(() => undefined)
     error.responseBody =
       rawBody === undefined ? undefined : camelizeKeysDeep(rawBody)
+    const codes = errorCodes(rawBody)
+    if (codes !== undefined) {
+      error.codes = codes
+    }
     return error
   }
+}
+
+/**
+ * The `codes` array of an error body, when it is one: a code per entry in `errors`, so a caller
+ * can branch on it without reading the body. Camelizing rewrites keys only, so the parsed body
+ * and its camelized copy carry the same `codes`.
+ */
+function errorCodes(body: unknown): string[] | undefined {
+  if (body === null || typeof body !== "object") return undefined
+  const codes = (body as { codes?: unknown }).codes
+  if (!Array.isArray(codes) || !codes.every(c => typeof c === "string")) {
+    return undefined
+  }
+  return codes
 }

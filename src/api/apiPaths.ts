@@ -140,6 +140,9 @@ export const getRefreshMetadataPath = (
   return `${API_V2_PREFIX}/chain/${segment(chain)}/contract/${segment(address)}/nfts/${segment(identifier)}/refresh`
 }
 
+export const getOrderDurationLimitsPath = () =>
+  `${API_V2_PREFIX}/orders/duration_limits`
+
 export const getOrderByHashPath = (
   chain: Chain,
   protocolAddress: string,

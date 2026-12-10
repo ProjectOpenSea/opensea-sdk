@@ -10,6 +10,7 @@ import {
   getCancelOrderPath,
   getCreateCancelOrderActionsPath,
   getOrderByHashPath,
+  getOrderDurationLimitsPath,
   getPostListingPath,
   getPostOfferPath,
 } from "./apiPaths"
@@ -21,6 +22,8 @@ import type {
   GetOrderByHashResponse,
   Listing,
   Offer,
+  OrderDurationLimitsOrderType,
+  OrderDurationLimitsResponse,
 } from "./types"
 
 /**
@@ -45,6 +48,21 @@ export class OrdersAPI {
       order: GetOrderByHashResponse
     }>(getOrderByHashPath(chain, protocolAddress, orderHash))
     return response.order
+  }
+
+  /**
+   * Gets how long an order of the given type may last, in seconds, and the standard duration
+   * presets within those limits. Order creation enforces the same minimum and maximum. These are
+   * the Seaport (EVM) rules; Solana orders do not apply them.
+   * @param orderType `item_offer`, `collection_offer`, `trait_offer` or `listing`.
+   */
+  async getDurationLimits(
+    orderType: OrderDurationLimitsOrderType,
+  ): Promise<OrderDurationLimitsResponse> {
+    return this.fetcher.get<OrderDurationLimitsResponse>(
+      getOrderDurationLimitsPath(),
+      { order_type: orderType },
+    )
   }
 
   /**

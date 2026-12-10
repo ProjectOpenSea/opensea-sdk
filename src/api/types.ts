@@ -18,6 +18,7 @@ import type {
   Offer as ApiOffer,
   Order as ApiOrder,
   OrderAsset as ApiOrderAsset,
+  OrderDurationLimitsResponse as ApiOrderDurationLimitsResponse,
   PackPullsResponse as ApiPackPullsResponse,
   Payment as ApiPayment,
   Price as ApiPrice,
@@ -88,6 +89,13 @@ import type { Camelize } from "../utils/case"
 export type ApiKeyInfoResponse = Camelize<ApiApiKeyInfoResponse>
 export type PackPullsResponse = Camelize<ApiPackPullsResponse>
 export type GetPackPullsArgs = Camelize<OperationQueryParams<"get_pack_pulls">>
+
+/** Minimum, maximum and preset order durations in seconds, from `GET /api/v2/orders/duration_limits`. */
+export type OrderDurationLimitsResponse =
+  Camelize<ApiOrderDurationLimitsResponse>
+/** The kind of order to read duration limits for. */
+export type OrderDurationLimitsOrderType =
+  OperationQueryParams<"get_order_duration_limits">["order_type"]
 
 export type OrderAsset = Camelize<ApiOrderAsset>
 export type Price = Camelize<ApiPrice>

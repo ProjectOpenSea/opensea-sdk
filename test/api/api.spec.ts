@@ -917,5 +917,117 @@ describe("API", () => {
       })
       expect((error as Error).message).toContain("not found")
     })
+
+    test("exposes the body's codes, aligned with errors", async () => {
+      vi.useRealTimers()
+      const body = {
+        errors: ["Offer must outbid the current best", "Expiration too soon"],
+        codes: [
+          "BASIC_ITEM_OFFER_MIN_OUTBID_INCREMENT",
+          "BASIC_ITEM_OFFER_EXPIRATION_TOO_SOON",
+        ],
+      }
+      fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify(body), {
+          status: 400,
+          statusText: "Bad Request",
+        }),
+      )
+
+      const error = (await localApi()
+        .collections.getCollection("nope")
+        .catch((e: unknown) => e)) as OpenSeaApiError
+
+      expect(error.statusCode).toBe(400)
+      expect(error.codes).toEqual(body.codes)
+      expect(error.responseBody).toEqual(body)
+    })
+
+    test("exposes a generic code on a single-error body", async () => {
+      vi.useRealTimers()
+      fetchStub = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ errors: ["not found"], codes: ["NOT_FOUND"] }),
+            { status: 404, statusText: "Not Found" },
+          ),
+        )
+
+      const error = (await localApi()
+        .collections.getCollection("nope")
+        .catch((e: unknown) => e)) as OpenSeaApiError
+
+      expect(error.codes).toEqual(["NOT_FOUND"])
+    })
+
+    test("leaves codes undefined when the body has none", async () => {
+      vi.useRealTimers()
+      fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ errors: ["not found"] }), {
+          status: 404,
+          statusText: "Not Found",
+        }),
+      )
+
+      const error = (await localApi()
+        .collections.getCollection("nope")
+        .catch((e: unknown) => e)) as OpenSeaApiError
+
+      expect(error.codes).toBeUndefined()
+      expect(error).not.toHaveProperty("codes")
+    })
+
+    test("ignores a codes field that is not an array of strings", async () => {
+      vi.useRealTimers()
+      fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ errors: ["bad"], codes: [null] }), {
+          status: 400,
+          statusText: "Bad Request",
+        }),
+      )
+
+      const error = (await localApi()
+        .collections.getCollection("nope")
+        .catch((e: unknown) => e)) as OpenSeaApiError
+
+      expect(error.codes).toBeUndefined()
+    })
+
+    test("exposes codes on an error body with no errors entries", async () => {
+      vi.useRealTimers()
+      fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ errors: [], codes: [] }), {
+          status: 500,
+          statusText: "Internal Server Error",
+        }),
+      )
+
+      const error = (await localApi()
+        .collections.getCollection("nope")
+        .catch((e: unknown) => e)) as OpenSeaApiError
+
+      expect(error.statusCode).toBe(500)
+      expect(error.codes).toEqual([])
+    })
+
+    test("a rate limit error carries the body's codes", async () => {
+      // Called directly so the test does not sit through the SDK's rate limit retries.
+      const api = localApi() as unknown as {
+        _createRateLimitError(response: Response): Promise<OpenSeaApiError>
+      }
+      const error = await api._createRateLimitError(
+        new Response(
+          JSON.stringify({
+            errors: ["Too many requests"],
+            codes: ["RATE_LIMITED"],
+          }),
+          { status: 429, statusText: "Too Many Requests" },
+        ),
+      )
+
+      expect(error.statusCode).toBe(429)
+      expect(error.codes).toEqual(["RATE_LIMITED"])
+    })
   })
 })

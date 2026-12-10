@@ -1,5 +1,19 @@
 # @opensea/sdk
 
+## 16.4.0
+
+### Minor Changes
+
+- d50ec00: Add `api.orders.getDurationLimits(orderType)` for `GET /api/v2/orders/duration_limits`: the minimum, maximum and preset durations in seconds for an `item_offer`, `collection_offer`, `trait_offer` or `listing`. Exports the `OrderDurationLimitsResponse` and `OrderDurationLimitsOrderType` types.
+- d50ec00: `OpenSeaApiError` gains `codes`: the error body's stable upper-case codes, one per message in `errors` and in the same order (for example `NOT_FOUND`, `RATE_LIMITED` or `BASIC_ITEM_OFFER_MIN_OUTBID_INCREMENT`). Callers can branch on them without reading `responseBody`, which is unchanged. `codes` is undefined when the body has no `codes` array.
+
+### Patch Changes
+
+- db19561: Describe `api.orders.getDurationLimits` results as bounds to choose an expiration from rather than exact rejection thresholds, and move the `getOrderByHash` return type back under its own section in the API reference.
+- Updated dependencies [db19561]
+- Updated dependencies [d50ec00]
+  - @opensea/api-types@0.20.8
+
 ## 16.3.0
 
 ### Minor Changes

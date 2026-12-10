@@ -354,6 +354,14 @@ export interface OpenSeaApiError extends Error {
   retryAfter?: number
   /** The response body from the API */
   responseBody?: unknown
+  /**
+   * The body's `codes`: one stable upper-case code per entry in its `errors`, in the same order
+   * (for example `BASIC_ITEM_OFFER_MIN_OUTBID_INCREMENT`, `NOT_FOUND` or `RATE_LIMITED`). Branch
+   * on these rather than on the message text, which may change. New codes can be added at any
+   * time, so treat an unrecognized one like the generic code for the status. Undefined when the
+   * body has no `codes` array, as on swap route errors (`routeErrors`) and 405 responses.
+   */
+  codes?: string[]
 }
 
 /**
