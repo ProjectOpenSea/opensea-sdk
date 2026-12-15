@@ -298,14 +298,10 @@ export type ListCollectionOffersResponse = {
 
 /**
  * Response from OpenSea API for fetching a list of NFTs.
+ * Camelized from api-types `NftListResponse`.
  * @category API Response Types
  */
-export type ListNFTsResponse = {
-  /** List of {@link NFT} */
-  nfts: NFT[]
-  /** Cursor for next page of results. */
-  next: string
-}
+export type ListNFTsResponse = Camelize<NftListResponse>
 
 /**
  * Response from OpenSea API for fetching the NFTs an account holds.

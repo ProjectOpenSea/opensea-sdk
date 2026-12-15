@@ -33,6 +33,21 @@ describe("API: NFTsAPI", () => {
     vi.restoreAllMocks()
   })
 
+  describe("NFT list response types", () => {
+    test("accepts an omitted or null cursor for collection and contract lists", async () => {
+      expectTypeOf<ListNFTsResponse["next"]>().toEqualTypeOf<
+        string | null | undefined
+      >()
+      const noCursor: ListNFTsResponse = { nfts: [] }
+      const nullCursor: ListNFTsResponse = { nfts: [], next: null }
+      mockGet.mockResolvedValueOnce(noCursor).mockResolvedValueOnce(nullCursor)
+      expect(await nftsAPI.getNFTsByCollection("test-collection")).toEqual(
+        noCursor,
+      )
+      expect(await nftsAPI.getNFTsByContract("0xabc123")).toEqual(nullCursor)
+    })
+  })
+
   describe("getNFTsByCollection", () => {
     test("fetches NFTs for a collection without parameters", async () => {
       const mockResponse: ListNFTsResponse = {

@@ -129,8 +129,8 @@ console.log(`Fetched ${nfts.length} NFTs`);
 
 **Returns:** `ListNFTsResponse` containing:
 
-- `nfts`: Array of NFT objects
-- `next`: Cursor for next page (if available)
+- `nfts`: Array of NFT objects from the list response; fetch an individual NFT for detailed fields.
+- `next`: Cursor for the next page, which may be null or omitted.
 
 ---
 
@@ -154,11 +154,11 @@ const { nfts, next } = await openseaSDK.api.nfts.getNFTsByContract(
 | Parameter | Type   | Required | Description                            |
 | --------- | ------ | -------- | -------------------------------------- |
 | `address` | string | Yes      | The NFT contract address               |
-| `limit`   | number | No       | Number of NFTs to retrieve (1-50)      |
+| `limit`   | number | No       | Number of NFTs to retrieve (1-200)     |
 | `next`    | string | No       | Pagination cursor                      |
 | `chain`   | Chain  | No       | The blockchain (defaults to SDK chain) |
 
-**Returns:** `ListNFTsResponse` with NFTs array and pagination cursor.
+**Returns:** `ListNFTsResponse` with list NFT objects and a pagination cursor that may be null or omitted.
 
 ---
 

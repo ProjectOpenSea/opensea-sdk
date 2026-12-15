@@ -1,5 +1,11 @@
 # @opensea/sdk
 
+## 16.6.0
+
+### Minor Changes
+
+- eab1a72: Correct collection and contract NFT list response types to match the API. List items use the generated list NFT shape, and the next cursor can be null or omitted. Callers that relied on detailed item fields or a required cursor must handle those cases.
+
 ## 16.5.0
 
 ### Minor Changes
