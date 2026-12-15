@@ -711,6 +711,39 @@ describe("SDK: OrdersManager", () => {
       expect(result).not.toBeNull()
     })
 
+    test("passes the built criteria through to offer submission", async () => {
+      const criteria = {
+        collection: { slug: "test-collection" },
+        contract: { address: "0xcontract" },
+        traits: [{ type: "Color", value: "Blue" }],
+      }
+      mockAPI.offers.buildOffer.mockResolvedValueOnce({
+        partialParameters: {
+          consideration: [
+            {
+              itemType: 2,
+              token: "0xNFTContract",
+              identifierOrCriteria: "0",
+              startAmount: "1",
+            },
+          ],
+          zone: "0xSignedZone",
+        },
+        criteria,
+      })
+
+      await ordersManager.createCollectionOffer({
+        collectionSlug: "test-collection",
+        accountAddress: "0xBuyer",
+        amount: "1000000000000000000",
+        quantity: 1,
+      })
+
+      expect(mockAPI.offers.postCollectionOffer.mock.calls[0][6]).toEqual(
+        criteria,
+      )
+    })
+
     test("passes the API's criteria item to seaport-js as an identifier item, in bigints", async () => {
       mockAPI.offers.buildOffer.mockResolvedValueOnce({
         partialParameters: {

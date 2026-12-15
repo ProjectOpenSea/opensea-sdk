@@ -1,3 +1,4 @@
+import type { DropPaginatedResponse } from "@opensea/api-types"
 import type { Chain } from "../types"
 import {
   getCrossChainDropMintPath,
@@ -31,10 +32,10 @@ export class DropsAPI {
    * Gets a list of drops (mints).
    */
   async getDrops(args?: GetDropsArgs): Promise<GetDropsResponse> {
-    const response = await this.fetcher.get<GetDropsResponse>(getDropsPath(), {
-      ...args,
-      chains: args?.chains?.join(","),
-    })
+    const response = await this.fetcher.get<DropPaginatedResponse>(
+      getDropsPath(),
+      args,
+    )
     return response
   }
 

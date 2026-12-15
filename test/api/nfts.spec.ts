@@ -610,11 +610,14 @@ describe("API: NFTsAPI", () => {
 
   describe("refreshNFTMetadata", () => {
     test("refreshes metadata for an NFT", async () => {
-      const mockResponse = { success: true } as unknown
+      const mockResponse = "Successfully queued metadata refresh"
 
       mockPost.mockResolvedValue(mockResponse)
 
-      const result = await nftsAPI.refreshNFTMetadata("0xcontract123", "1234")
+      const result: string = await nftsAPI.refreshNFTMetadata(
+        "0xcontract123",
+        "1234",
+      )
 
       expect(mockPost).toHaveBeenCalledTimes(1)
       expect(mockPost.mock.calls[0][0]).toBe(

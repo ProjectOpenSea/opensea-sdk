@@ -1,8 +1,18 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  test,
+  vi,
+} from "vitest"
 import { AccountsAPI } from "../../src/api/accounts"
+import { OpenSeaAPI } from "../../src/api/api"
 import type {
   AgentProfileRelationshipsResponse,
   ClosedPositionsResponse,
+  PortfolioArgs,
   PositionTokenTransfersResponse,
   WalletPnlResponse,
 } from "../../src/api/types"
@@ -23,6 +33,38 @@ describe("API: AccountsAPI P&L", () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  test.each([
+    ["getPortfolioStats", "portfolio"],
+    ["getProfileFavorites", "favorites"],
+    ["getProfileCollections", "collections"],
+  ] as const)("%s repeats chains and omits an empty filter", async (method, path) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}"))
+    const api = new OpenSeaAPI({ apiKey: "key", fetch })
+    await api.accounts[method](ADDRESS, { chains: [Chain.Mainnet, Chain.Base] })
+    await api.accounts[method](ADDRESS, { chains: [] })
+    const urls = fetch.mock.calls.map(([url]) => new URL(String(url)))
+    expect(urls.map(url => url.pathname)).toEqual([
+      `/api/v2/account/${ADDRESS}/${path}`,
+      `/api/v2/account/${ADDRESS}/${path}`,
+    ])
+    expect(urls[0].searchParams.getAll("chains")).toEqual(["ethereum", "base"])
+    expect(urls[1].searchParams.has("chains")).toBe(false)
+  })
+
+  test("portfolio history sends only timeframe, even with shared stats options", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}"))
+    const api = new OpenSeaAPI({ apiKey: "key", fetch })
+    const sharedArgs: PortfolioArgs = { timeframe: "DAY", chains: [Chain.Base] }
+    expectTypeOf<
+      keyof NonNullable<Parameters<typeof api.accounts.getPortfolioHistory>[1]>
+    >().toEqualTypeOf<"timeframe">()
+    await api.accounts.getPortfolioHistory(ADDRESS, sharedArgs)
+    await api.accounts.getPortfolioHistory(ADDRESS)
+    expect(
+      fetch.mock.calls.map(([url]) => new URL(String(url)).search),
+    ).toEqual(["?timeframe=DAY", ""])
   })
 
   describe("getWalletPnl", () => {

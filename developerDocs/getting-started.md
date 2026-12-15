@@ -322,7 +322,7 @@ do {
   });
 
   allEvents.push(...response.assetEvents);
-  cursor = response.next;
+  cursor = response.next ?? undefined;
 } while (cursor);
 ```
 

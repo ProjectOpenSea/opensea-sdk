@@ -1,5 +1,40 @@
 # @opensea/sdk
 
+## 16.5.0
+
+### Minor Changes
+
+- 00ad99b: Add account pack rip history with outcome, category, and cursor filters.
+- cede758: Correct the drop list response to use the generated schema. The `next` cursor may be null, so consumers may need to handle null when paginating.
+- f1ab1dc: Derive search query arguments from the API schema. The `chains` type now accepts only documented chain identifiers rather than arbitrary strings, which may require callers to narrow their types.
+- 22a04db: Expose collection modification, metadata, visibility, and image upload methods on the programmatic CLI client. Correct collection list and ranking response types: list entries use the base collection schema, not the detailed schema, and cursors can be null. This type correction may require consumer changes.
+- daf0de9: Correct event response types to match the generated API schema. This can require consumer changes: cursors can be null, and event fields and variants now follow the spec rather than older SDK-specific declarations.
+- 389cc74: Send collection, drop, and account list filters as repeated query parameters and omit empty arrays. CLI flags still take comma-separated values.
+
+  The SDK's `getPortfolioHistory` accepts only `timeframe`; use `getPortfolioStats` to filter by chain. The programmatic CLI's profile offers, received offers, listings, and favorites responses now declare nullable `next` cursors. Favorites return summary NFTs, so use an NFT detail lookup when you need fields such as `owners`.
+
+### Patch Changes
+
+- 6dd18af: Clarify account lookup identifiers and the no-cache requirement for wallet-expanded responses.
+- dbc5645: Serialize account offer and listing filter arrays as repeated query parameters.
+- 8dc1f45: Fix CLI account token chain filter serialization and derive account token query types from the API spec. The CLI `TokenBalanceSortBy` type now uses lowercase API values instead of uppercase values. SDK `GetAccountTokensArgs` now restricts chain and sort values to the spec enums. These type changes can require updates for TypeScript consumers.
+- cdd13b2: Serialize portfolio chain filters as a comma-separated list, as required by the API.
+- ce05f84: Align collection editing and analytics with the REST API. Use `profile_picture` or `banner_image` when requesting a collection image upload; the SDK now types those two supported values explicitly. The CLI validates collection analytics filters and includes offer aggregates in server-formatted TOON output.
+- a5c8c81: Allow `opensea offers traits` to discover all offers in a category with `--mode` alone, and correct SDK documentation for offer pagination, creation actions, and responses.
+- d4b1f4c: Send fulfillment quantities as JSON integers and reject values that cannot be represented safely.
+- 6c02648: Restrict CLI listing and offer fulfillment to the requested action type, reject NFT operator approvals disguised as payment approvals, preserve cross-chain gas limits and hex transaction values, and clarify that building asset transfer actions never signs or submits them. Add a build-only `opensea listings cross-chain-fulfill --body <path>` mode for full API requests.
+- f9a19ac: Correct NFT metadata refresh response types and return the response from the programmatic CLI.
+- 7bebd41: Serialize numeric Seaport order parameters in the API's expected JSON format when posting listings and offers.
+- 2bf853c: Correct SDK and programmatic CLI offer and listing response cursor types to allow null, as returned by the API. Consumers must handle null before using a cursor for the next page.
+- acdb25c: Preserve built criteria when submitting collection and trait offers and reject blank Seaport consideration counts.
+- 9420c5e: Clarify that order duration limits are selection bounds, not exact order-creation rejection thresholds.
+- 345c927: Clarify that batch token lookup omits tokens not found by the API.
+- 0796cf2: Derive the token details response directly from the generated API schema.
+- ecb9ffb: Use operation-derived query types for token price history and OHLCV, and omit the OHLCV-only fill option from price-history requests.
+- c241f98: Validate account token activity page limits and derive token query types from the API contract.
+- Updated dependencies [b88cfa6]
+  - @opensea/api-types@0.21.0
+
 ## 16.4.0
 
 ### Minor Changes

@@ -1156,6 +1156,7 @@ export class OrdersManager {
       traitValue,
       traits,
       numericTraits,
+      buildOfferResult.criteria,
     )
   }
 }

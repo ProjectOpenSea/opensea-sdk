@@ -34,6 +34,7 @@ describe("wallet-auth upload contexts", () => {
       [uploadContext],
       uploadContext,
       uploadContext,
+      uploadContext,
     ]
     vi.stubGlobal(
       "fetch",
@@ -61,6 +62,13 @@ describe("wallet-auth upload contexts", () => {
       "image/png",
     )
 
+    const image = await api.walletAuth.createCollectionImageUpload(
+      "collection",
+      "profile_picture",
+      "image/png",
+    )
+
+    expect(image).toEqual(uploadContext)
     expect(profile.fields).toEqual(uploadContext.fields)
     expect(pageMedia.fields).toEqual(uploadContext.fields)
     expect(dropMedia[0].fields).toEqual(uploadContext.fields)
@@ -86,7 +94,11 @@ describe("wallet-auth upload contexts", () => {
       () => api.createDropAllowlistUpload("drop"),
       () => api.createDropCollectionManifestUpload("drop"),
       () =>
-        api.createCollectionImageUpload("collection", "banner", "image/png"),
+        api.createCollectionImageUpload(
+          "collection",
+          "banner_image",
+          "image/png",
+        ),
       () =>
         api.createCollectionPageMediaUpload("collection", "team", "image/png"),
       () => api.createProfileImageUpload(profileImageBody),

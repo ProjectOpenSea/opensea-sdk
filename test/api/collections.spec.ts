@@ -1,4 +1,6 @@
-import { describe, expect, test, vi } from "vitest"
+import type { CollectionPaginatedResponse } from "@opensea/api-types"
+import { describe, expect, expectTypeOf, test, vi } from "vitest"
+import { OpenSeaAPI } from "../../src/api/api"
 import { CollectionsAPI } from "../../src/api/collections"
 import {
   CollectionOrderByOption,
@@ -18,6 +20,37 @@ import type { Camelize } from "../../src/utils/case"
 import { createMockFetcher } from "../fixtures/fetcher"
 
 describe("API: CollectionsAPI", () => {
+  test("collection list responses match the generated schema", () => {
+    expectTypeOf<GetCollectionsResponse>().toEqualTypeOf<
+      Camelize<CollectionPaginatedResponse>
+    >()
+    expectTypeOf<
+      Awaited<ReturnType<CollectionsAPI["getTrendingCollections"]>>
+    >().toEqualTypeOf<Camelize<CollectionPaginatedResponse>>()
+    expectTypeOf<
+      Awaited<ReturnType<CollectionsAPI["getTopCollections"]>>
+    >().toEqualTypeOf<Camelize<CollectionPaginatedResponse>>()
+  })
+  test.each([
+    ["getTrendingCollections", "trending"],
+    ["getTopCollections", "top"],
+  ] as const)("%s repeats chains and preserves the cursor", async (method, path) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}"))
+    const { collections } = new OpenSeaAPI({ apiKey: "key", fetch })
+    await collections[method]({
+      chains: [Chain.Mainnet, Chain.Base],
+      cursor: "a+b/c",
+    })
+    await collections[method]({ chains: [] })
+    const [filtered, unfiltered] = fetch.mock.calls.map(
+      ([url]) => new URL(String(url)),
+    )
+    expect(filtered.pathname).toBe(`/api/v2/collections/${path}`)
+    expect(filtered.searchParams.getAll("chains")).toEqual(["ethereum", "base"])
+    expect(filtered.searchParams.get("cursor")).toBe("a+b/c")
+    expect(unfiltered.searchParams.has("chains")).toBe(false)
+  })
+
   let mockGet: ReturnType<typeof vi.fn>
   let collectionsAPI: CollectionsAPI
 

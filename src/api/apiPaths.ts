@@ -266,6 +266,10 @@ export const getAccountTokensPath = (address: string) => {
   return `${API_V2_PREFIX}/account/${segment(address)}/tokens`
 }
 
+export const getAccountPackRipsPath = (address: string) => {
+  return `${API_V2_PREFIX}/account/${segment(address)}/pack_rips`
+}
+
 export const getNftPositionsPath = (address: string) => {
   return `${API_V2_PREFIX}/account/${segment(address)}/nft_positions`
 }

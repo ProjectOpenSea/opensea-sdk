@@ -1,9 +1,11 @@
-import { describe, expect, test, vi } from "vitest"
+import type { OperationQueryParams } from "@opensea/api-types"
+import { describe, expect, expectTypeOf, test, vi } from "vitest"
 import { SearchAPI } from "../../src/api/search"
 import type {
   AccountSearchResult,
   CollectionSearchResult,
   NftSearchResult,
+  SearchArgs,
   SearchResponse,
   TokenSearchResult,
 } from "../../src/api/types"
@@ -48,6 +50,12 @@ const mockAccountResult: AccountSearchResult = {
 }
 
 describe("API: SearchAPI", () => {
+  test("search chain arguments follow the generated schema", () => {
+    expectTypeOf<SearchArgs["chains"]>().toEqualTypeOf<
+      OperationQueryParams<"search">["chains"]
+    >()
+  })
+
   let mockGet: ReturnType<typeof vi.fn>
   let searchAPI: SearchAPI
 

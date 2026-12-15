@@ -117,6 +117,9 @@ const _getAccountTokensCovers: CoversExactly<
   GetAccountTokensArgs,
   typeof GET_ACCOUNT_TOKENS_FIELDS
 > = GET_ACCOUNT_TOKENS_FIELDS
+const _accountTokenSort: GetAccountTokensArgs = { sortBy: "usd_value" }
+// @ts-expect-error account token sorting uses the spec's lowercase enum
+const _invalidAccountTokenSort: GetAccountTokensArgs = { sortBy: "USD_VALUE" }
 const _portfolioCovers: CoversExactly<PortfolioArgs, typeof PORTFOLIO_FIELDS> =
   PORTFOLIO_FIELDS
 const _getEventsCovers: CoversExactly<GetEventsArgs, typeof GET_EVENTS_FIELDS> =
@@ -264,6 +267,24 @@ describe("query arg serialization", () => {
     }
   }
 
+  it.each([
+    "getProfileOffers",
+    "getProfileOffersReceived",
+    "getProfileListings",
+  ] as const)("%s repeats account order filters on the wire", async method => {
+    const url = await urlFor(api =>
+      api.accounts[method]("0xabc", {
+        collectionSlugs: ["art & nft", "other/2"],
+        chains: ["ethereum", "base"],
+      }),
+    )
+    expect(url.searchParams.getAll("collection_slugs")).toEqual([
+      "art & nft",
+      "other/2",
+    ])
+    expect(url.searchParams.getAll("chains")).toEqual(["ethereum", "base"])
+  })
+
   it("repeats eventType as snake_case event_type, one param per value", async () => {
     const url = await urlFor(api =>
       api.events.getEvents({ eventType: ["sale", "transfer"] }),
@@ -280,6 +301,25 @@ describe("query arg serialization", () => {
 
     expect(url.pathname).toBe("/api/v2/events/accounts/0x123")
     expect(url.searchParams.get("collection")).toBe("pudgypenguins")
+  })
+
+  it("limits token time series options to the appropriate endpoint", async () => {
+    const args = {
+      startTime: "2024-01-01T00:00:00Z",
+      endTime: "2024-01-02T00:00:00Z",
+      bucketSize: "1h",
+      fillTimeWindow: false,
+    }
+    const history = await urlFor(api =>
+      api.tokens.getTokenPriceHistory(Chain.Mainnet, "0xabc", args),
+    )
+    const ohlcv = await urlFor(api =>
+      api.tokens.getTokenOhlcv(Chain.Mainnet, "0xabc", args),
+    )
+    expect(history.searchParams.has("fill_time_window")).toBe(false)
+    expect(history.searchParams.get("bucket_size")).toBe("1h")
+    expect(ohlcv.searchParams.get("fill_time_window")).toBe("false")
+    expect(ohlcv.searchParams.get("start_time")).toBe(args.startTime)
   })
 
   it("repeats chains on the token endpoints", async () => {

@@ -361,7 +361,7 @@ describe("Orders: utils", () => {
         fulfiller: {
           address: "0xFulfiller",
         },
-        unitsToFill: "1",
+        unitsToFill: 1,
         includeOptionalCreatorFees: false,
       })
       expect(result.consideration).toBeUndefined()
@@ -443,7 +443,7 @@ describe("Orders: utils", () => {
         fulfiller: {
           address: "0xFulfiller",
         },
-        unitsToFill: "1",
+        unitsToFill: 1,
         includeOptionalCreatorFees: false,
       })
       expect(result.consideration).toBeUndefined()

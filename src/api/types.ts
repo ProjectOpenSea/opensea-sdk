@@ -43,12 +43,15 @@ import type {
   TransactionReceiptResponse as ApiTransactionReceiptResponse,
   ValidateMetadataResponse as ApiValidateMetadataResponse,
   WalletVisibilityResponse as ApiWalletVisibilityResponse,
+  AssetEventsResponse,
   AssetMetadataResponse,
   ChainIdentifier,
   ChainListResponse,
   ChainResponse,
+  CollectionPaginatedResponse,
   ContractResponse,
   DropDetailedResponse,
+  DropPaginatedResponse,
   DropResponse,
   DropStageResponse,
   InstantApiKeyResponse,
@@ -87,6 +90,12 @@ import type { Camelize } from "../utils/case"
 // utils/case.ts). Narrowing intersections preserve `OrderType`/`OrderStatus`
 // enums and the seaport-js `OrderWithCounter` shape on `protocolData`.
 export type ApiKeyInfoResponse = Camelize<ApiApiKeyInfoResponse>
+export type AccountPackRipsArgs = Camelize<
+  OperationQueryParams<"get_account_pack_rips">
+>
+export type AccountPackRipsResponse = Camelize<
+  OperationResponse<"get_account_pack_rips">
+>
 export type PackPullsResponse = Camelize<ApiPackPullsResponse>
 export type GetPackPullsArgs = Camelize<OperationQueryParams<"get_pack_pulls">>
 
@@ -211,10 +220,7 @@ export type GetCollectionResponse = OpenSeaCollection
  * Response from OpenSea API for fetching a list of collections.
  * @category API Response Types
  */
-export type GetCollectionsResponse = QueryCursorsV2 & {
-  /** List of collections. See {@link OpenSeaCollection} */
-  collections: OpenSeaCollection[]
-}
+export type GetCollectionsResponse = Camelize<CollectionPaginatedResponse>
 
 export enum CollectionOrderByOption {
   CREATED_DATE = "created_date",
@@ -319,15 +325,13 @@ export type GetNFTResponse = Camelize<NftResponse>
  * Base query cursors response from OpenSea API.
  * @category API Response Types
  */
-export type QueryCursorsV2 = {
-  next?: string
-}
+export type QueryCursorsV2 = Pick<Camelize<OffersResponse>, "next">
 
 /**
  * Response from OpenSea API for fetching offers.
  * @category API Response Types
  */
-export type GetOffersResponse = QueryCursorsV2 & {
+export type GetOffersResponse = Omit<Camelize<OffersResponse>, "offers"> & {
   offers: Offer[]
 }
 
@@ -335,7 +339,10 @@ export type GetOffersResponse = QueryCursorsV2 & {
  * Response from OpenSea API for fetching listings.
  * @category API Response Types
  */
-export type GetListingsResponse = QueryCursorsV2 & {
+export type GetListingsResponse = Omit<
+  Camelize<ListingsResponse>,
+  "listings"
+> & {
   listings: Listing[]
 }
 
@@ -799,10 +806,7 @@ export interface GetEventsByCollectionArgs extends GetEventsArgs {
  * Response from OpenSea API for fetching events.
  * @category API Response Types
  */
-export type GetEventsResponse = QueryCursorsV2 & {
-  /** List of {@link AssetEvent} */
-  assetEvents: AssetEvent[]
-}
+export type GetEventsResponse = Camelize<AssetEventsResponse>
 
 /**
  * Contract information returned by OpenSea API. Sourced from
@@ -946,12 +950,7 @@ export type GetSwapQuoteResponse = Camelize<ApiSwapQuoteResponse>
  * Response from OpenSea API for fetching token details.
  * @category API Response Types
  */
-export type GetTokenResponse = Camelize<
-  Omit<ApiTokenDetailedResponse, "image_url">
-> & {
-  /** URL of the token image (null when the token has no image) */
-  imageUrl?: string | null
-}
+export type GetTokenResponse = Camelize<ApiTokenDetailedResponse>
 
 /**
  * Response from OpenSea API for fetching a token group by slug.
@@ -969,12 +968,9 @@ export type GetTokenGroupsResponse = Camelize<TokenGroupPaginatedResponse>
  * Query args for the Get Token Groups endpoint.
  * @category API Query Args
  */
-export interface GetTokenGroupsArgs {
-  /** Number of results to return (default: 50, max: 100) */
-  limit?: number
-  /** Cursor for pagination */
-  cursor?: string
-}
+export type GetTokenGroupsArgs = Camelize<
+  OperationQueryParams<"get_token_groups">
+>
 
 /**
  * Response from OpenSea API for requesting an instant API key.
@@ -986,16 +982,7 @@ export type RequestInstantApiKeyResponse = Camelize<InstantApiKeyResponse>
  * Query args for the Search endpoint.
  * @category API Query Args
  */
-export interface SearchArgs {
-  /** Search query text */
-  query: string
-  /** Filter by blockchain(s) */
-  chains?: string[]
-  /** Filter by asset type(s): collection, nft, token, account */
-  assetTypes?: string[]
-  /** Number of results to return (default: 20, max: 50) */
-  limit?: number
-}
+export type SearchArgs = Camelize<OperationQueryParams<"search">>
 
 /**
  * Collection search result. Sourced from `@opensea/api-types`
@@ -1113,20 +1100,9 @@ export type TokenBalance = Camelize<Omit<TokenBalanceResponse, "image_url">> & {
  * Query args for Get Account Tokens endpoint.
  * @category API Query Args
  */
-export interface GetAccountTokensArgs {
-  /** Limit the number of results */
-  limit?: number
-  /** Comma-separated chain identifiers to filter by */
-  chains?: string[]
-  /** Field to sort by */
-  sortBy?: string
-  /** Sort direction */
-  sortDirection?: "asc" | "desc"
-  /** Whether to disable spam filtering */
-  disableSpamFiltering?: boolean
-  /** Cursor for pagination */
-  cursor?: string
-}
+export type GetAccountTokensArgs = Camelize<
+  OperationQueryParams<"get_token_balances_by_account">
+>
 
 /**
  * Response from OpenSea API for fetching account token balances. Sourced from
@@ -1164,10 +1140,7 @@ export type DropDetailed = Camelize<DropDetailedResponse>
  * Response from OpenSea API for fetching a list of drops.
  * @category API Response Types
  */
-export type GetDropsResponse = QueryCursorsV2 & {
-  /** List of {@link Drop} */
-  drops: Drop[]
-}
+export type GetDropsResponse = Camelize<DropPaginatedResponse>
 
 /**
  * Response from OpenSea API for fetching a single drop.
@@ -1240,9 +1213,8 @@ export interface GetTopCollectionsArgs {
  * Response from OpenSea API for trending/top collections.
  * @category API Response Types
  */
-export type GetCollectionsPaginatedResponse = QueryCursorsV2 & {
-  collections: OpenSeaCollection[]
-}
+export type GetCollectionsPaginatedResponse =
+  Camelize<CollectionPaginatedResponse>
 
 /**
  * Response from OpenSea API for resolving an account identifier.
@@ -1451,34 +1423,30 @@ export interface PaginatedAnalyticsArgs {
  * filter on top of {@link PaginatedAnalyticsArgs}.
  * @category API Query Args
  */
-export interface CollectionHoldersArgs extends PaginatedAnalyticsArgs {
-  ownedBy?: string
-}
+export interface CollectionHoldersArgs
+  extends PaginatedAnalyticsArgs,
+    Camelize<
+      Pick<OperationQueryParams<"get_collection_holders">, "owned_by">
+    > {}
 
 /**
  * Query args for the collection floor-price history endpoint.
  * @category API Query Args
  */
-export interface CollectionFloorPricesArgs {
-  /** Time window: one_minute, five_minutes, fifteen_minutes, one_hour, one_day, seven_days, thirty_days, one_year, all_time */
-  timeframe?: string
-  /** Number of data points to return */
-  resolution?: number
-}
+export interface CollectionFloorPricesArgs
+  extends Camelize<OperationQueryParams<"get_collection_floor_prices">> {}
 
-/**
- * Query args for token price-history and OHLCV endpoints.
- * @category API Query Args
- */
-export interface TokenTimeSeriesArgs {
-  /** Start time (ISO 8601, required by the API). */
-  startTime: string
-  /** End time (ISO 8601, defaults to now). */
-  endTime?: string
-  /** Candle bucket size: 1s, 1m, 5m, 15m, 1h, 4h, 1d. */
-  bucketSize?: string
-  /** Whether to fill empty time windows with zero-volume candles (OHLCV only). */
-  fillTimeWindow?: boolean
+/** Query args for token price history. @category API Query Args */
+export type TokenPriceHistoryArgs = Camelize<
+  OperationQueryParams<"get_token_price_history">
+>
+
+/** Query args for token OHLCV candles. @category API Query Args */
+export type TokenOhlcvArgs = Camelize<OperationQueryParams<"get_token_ohlcv">>
+
+/** @deprecated Use TokenPriceHistoryArgs or TokenOhlcvArgs instead. */
+export type TokenTimeSeriesArgs = TokenPriceHistoryArgs & {
+  fillTimeWindow?: TokenOhlcvArgs["fillTimeWindow"]
 }
 
 /**
@@ -1506,18 +1474,10 @@ export interface TokenActivityStatsArgs {
  * Query args for the account token activity endpoint.
  * @category API Query Args
  */
-export interface GetAccountTokenActivityArgs {
-  /** Chain(s) to filter by. Repeat for multiple chains. */
-  chains?: string[]
-  /** Token contract address(es) to filter by. */
-  tokens?: string[]
-  /** Activity types to include (send, receive, swap, wrap, unwrap). */
-  type?: string[]
-  /** Number of items to return per page. */
-  limit?: number
-  /** Pagination cursor for the next page. */
-  next?: string
-}
+export type GetAccountTokenActivityArgs = Omit<
+  Camelize<OperationQueryParams<"get_account_token_activity">>,
+  "chains"
+> & { chains?: string[] }
 
 /**
  * Response from OpenSea API for fetching account token activity.
@@ -1676,15 +1636,21 @@ export type GetNFTsByGroupResponse = Camelize<StandardizedNftListResponse>
 export type GetNFTGroupFacetsResponse = Camelize<StandardizedNftFacetsResponse>
 
 /**
- * Query args for the account portfolio and portfolio history endpoints.
+ * Query args for the account portfolio stats endpoint.
  * @category API Query Args
  */
 export interface PortfolioArgs {
-  /** Timeframe for P&L / net-worth history calculation. */
+  /** Timeframe for P&L calculation. */
   timeframe?: "HOUR" | "DAY" | "WEEK" | "MONTH"
   /** Filter to these chains */
   chains?: ChainIdentifier[]
 }
+
+/**
+ * Query args for the account portfolio history endpoint, which has no chain filter.
+ * @category API Query Args
+ */
+export type PortfolioHistoryArgs = OperationQueryParams<"get_portfolio_history">
 
 /**
  * Query args shared by the account profile listing-and-offer endpoints

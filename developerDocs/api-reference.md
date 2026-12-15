@@ -498,9 +498,26 @@ const { collections } = await openseaSDK.api.collections.getTopPfpCollections({
 
 ---
 
+### Collection analytics
+
+Use an API key, without a wallet token. `getCollectionOfferAggregates` and `getCollectionHolders` both accept `limit` (default 20, maximum 100), `cursor` (the response's `next`), and `sortDirection` (`asc` or `desc`, default `desc`). Holders also accept `ownedBy`. The offer aggregates response adds `depth` only when requested. Depth uses up to 50 price buckets per side and does not change with pagination or sorting.
+
+```typescript
+const { offerAggregates, depth, next } =
+  await openseaSDK.api.collections.getCollectionOfferAggregates("my-collection", { includeDepth: true });
+const { holders } = await openseaSDK.api.collections.getCollectionHolders("my-collection", { ownedBy: "0x0000000000000000000000000000000000000001" });
+const { floorPrices } = await openseaSDK.api.collections.getCollectionFloorPrices("my-collection", {
+  timeframe: "seven_days", resolution: 30,
+});
+```
+
+Floor history defaults to `one_day`; `resolution` is the number of points. The SDK camelizes response fields, including `tokenUnit` and `usdPrice`.
+
 ### Manage a collection
 
-Collection editors manage a collection through `api.walletAuth`, which needs an `authToken` with the `write:collections` scope (see "Wallet-authenticated API helpers" in the README).
+Use an API key and an `authToken` with `write:collections` for `api.walletAuth` (see "Wallet-authenticated API helpers" in the README). `modifyCollection` applies only the camelCase settings you supply, for example `{ externalUrl: "https://example.com" }`. `setCollectionVisibility(slug, { hidden: false })` is owner-only; hiding fails if more than one wallet holds minted tokens. `updateCollectionMetadata` takes `hero`, `about`, `overview` and `logoImageToken`; omitted top-level fields stay unchanged, while `overview` replaces all saved modules. These writes return `{ success }`.
+
+`createCollectionImageUpload(slug, "profile_picture", "image/png")` requests a signed `UploadContext` for the logo; use `banner_image` for the banner. Supply the exact MIME type and pass the context and bytes to `uploadToContext`, without renaming any signed fields. After storage succeeds, pass the resulting token to `modifyCollection` as `logoImageToken` or `bannerImageToken`. Do not log the signed URL or fields.
 
 ```typescript
 const page = await openseaSDK.api.walletAuth.getCollectionMetadata("my-collection");
@@ -655,6 +672,8 @@ console.log(`Cheapest: ${parseFloat(price) / 10 ** decimals} ETH`);
 
 ## Offer endpoints
 
+These endpoints use an API key and do not require wallet JWT scopes. For offer responses, `price` is the total; use `pricePerItem` for the per-item amount when present. Read `svmOrder.id` for a Solana offer and `orderHash` for a Seaport offer.
+
 ### Get all offers
 
 Get all active offers for a collection.
@@ -688,7 +707,7 @@ offers.forEach((offer) => {
 
 ### Get trait offers
 
-Get offers for NFTs with specific trait values.
+Get offers for NFTs with specific trait values, or discover every offer in a category. For example, call `getTraitOffers(slug, undefined, undefined, undefined, undefined, undefined, undefined, { mode: "NUMERIC" })` to return numeric trait offers without filtering by trait.
 
 ```typescript
 const { offers, next } = await openseaSDK.api.offers.getTraitOffers(
@@ -707,20 +726,21 @@ const { offers, next } = await openseaSDK.api.offers.getTraitOffers(
 | Parameter        | Type   | Required | Description                      |
 | ---------------- | ------ | -------- | -------------------------------- |
 | `collectionSlug` | string | Yes      | Collection slug                  |
-| `type`           | string | Yes      | Trait type/category name         |
-| `value`          | string | Yes      | Trait value                      |
-| `limit`          | number | No       | Number of offers (1-100)         |
+| `type`           | string | No       | Trait type/category name         |
+| `value`          | string | No       | Trait value                      |
+| `limit`          | number | No       | Number of offers (1-200)         |
 | `next`           | string | No       | Pagination cursor                |
 | `floatValue`     | number | No       | For decimal-based numeric traits |
 | `intValue`       | number | No       | For integer-based numeric traits |
+| `filters`        | `TraitOffersFilters` | No | `mode` (`STRING`, `NUMERIC`, or `MULTI`), numeric `minValue`/`maxValue`, or a `traits` array of `{ traitType, value }`. The API infers the mode from the filters when omitted. |
 
-**Returns:** `GetOffersResponse` with trait-specific offers.
+**Returns:** `GetOffersResponse` with `offers` and a `next` cursor that may be `null` or absent.
 
 ---
 
 ### Get best offer
 
-Get the highest active offer for a specific NFT.
+Get the highest active offer for a specific NFT. Pass the token ID as a string when it may exceed JavaScript's safe integer range.
 
 ```typescript
 const offer = await openseaSDK.api.offers.getBestOffer("boredapeyachtclub", "1");
@@ -770,14 +790,14 @@ offers.forEach((offer) => {
 | ----------------- | ---------------- | -------- | ------------------------------------------------------------- |
 | `collectionSlug`  | string           | Yes      | Collection slug                                               |
 | `identifier`      | string \| number | Yes      | Token ID                                                      |
-| `limit`           | number           | No       | Number of offers (1-100)                                      |
+| `limit`           | number           | No       | Number of offers (1-200)                                      |
 | `next`            | string           | No       | Pagination cursor                                             |
 | `contractAddress` | string           | No       | Token contract, for a collection that spans several contracts |
 
 **Returns:** `GetOffersResponse` containing:
 
 - `offers`: Array of all active offers for the NFT
-- `next`: Pagination cursor
+- `next`: Pagination cursor; may be `null` or absent
 
 ---
 
@@ -827,9 +847,15 @@ const multiTraitOffer = await openseaSDK.api.offers.buildOffer(
 
 ---
 
+### Create item offer actions
+
+`openseaSDK.api.offers.createOfferActions(request)` takes `item` (`chain`, `contract`, `tokenId`), the maker `address`, `quantity`, and per-item `price` (`amount` in currency units as a string, and `currency` as the token address). `startTime`, `endTime`, and `useCreatorFee` are optional.
+
+The response contains ordered `steps`. EVM offers may require payment approvals followed by a Seaport order to sign and post. Solana offers return an unsigned bid transaction to sign and submit onchain, with no signed-order POST afterward. This method does not sign or submit anything.
+
 ### Get collection offers
 
-Get all collection-level offers for a collection.
+Get all collection-level offers for a collection. Unlike `getAllOffers`, this does not list all item and trait offers.
 
 ```typescript
 const { offers, next } = await openseaSDK.api.offers.getCollectionOffers(
@@ -848,13 +874,13 @@ offers.forEach((offer) => {
 | Parameter | Type   | Required | Description                            |
 | --------- | ------ | -------- | -------------------------------------- |
 | `slug`    | string | Yes      | Collection slug                        |
-| `limit`   | number | No       | Number of offers (1-100, default: 100) |
+| `limit`   | number | No       | Number of offers (1-200)              |
 | `next`    | string | No       | Pagination cursor                      |
 
 **Returns:** `GetOffersResponse` containing:
 
 - `offers`: Array of offer objects
-- `next`: Pagination cursor
+- `next`: Pagination cursor; may be `null` or absent
 
 ---
 
@@ -946,7 +972,7 @@ console.log(limits.presetDurationsSeconds); // shortest first
 
 ### Generate fulfillment data
 
-Generate the data needed to fulfill a listing or offer onchain.
+Generate the data needed to fulfill a listing or offer onchain. For an offer, omitted `unitsToFill` defaults to one; pass the NFT's contract and token ID together to identify the consideration for a criteria offer. The API checks whether the token matches when `identifierOrCriteria` is `"0"`.
 
 ```typescript
 import { OrderSide } from "@opensea/sdk";
@@ -1006,7 +1032,7 @@ const listing = await openseaSDK.api.orders.postListing(
 
 ### Post offer
 
-Submit a signed offer to OpenSea. Returns the new v2 Offer response format.
+Submit a signed Seaport item offer to OpenSea, using the SDK's configured chain. This uses the API key; the endpoint does not require a wallet JWT. For a rejected order, `OpenSeaApiError.codes` aligns with `responseBody.errors` by index; branch on codes, not message text.
 
 ```typescript
 const offer = await openseaSDK.api.orders.postOffer(
@@ -1160,7 +1186,7 @@ const { assetEvents, next } = await openseaSDK.api.events.getEvents({
 });
 
 assetEvents.forEach((event) => {
-  if (event.eventType === "sale") {
+  if (event.eventType === "sale" && event.payment) {
     console.log(`Sale: ${event.payment.quantity} at ${event.eventTimestamp}`);
   }
 });
@@ -1232,10 +1258,10 @@ const { assetEvents } = await openseaSDK.api.events.getEventsByCollection(
   },
 );
 
-// Calculate total volume in last 24 hours
+// Sum reported payments; sales without payment details are excluded.
 let totalVolume = 0n;
 assetEvents.forEach((event) => {
-  if (event.eventType === "sale") {
+  if (event.eventType === "sale" && event.payment) {
     totalVolume += BigInt(event.payment.quantity);
   }
 });
@@ -1268,9 +1294,9 @@ const { assetEvents } = await openseaSDK.api.events.getEventsByNFT(
   },
 );
 
-// Show sale history
+// Show sales with payment details
 assetEvents.forEach((event) => {
-  if (event.eventType === "sale") {
+  if (event.eventType === "sale" && event.payment) {
     const price = event.payment.quantity;
     const date = new Date(event.eventTimestamp * 1000);
     console.log(`Sold for ${price} on ${date.toLocaleDateString()}`);
@@ -1772,7 +1798,7 @@ do {
   );
 
   allResults.push(...response.listings);
-  cursor = response.next;
+  cursor = response.next ?? undefined;
 } while (cursor);
 
 console.log(`Fetched ${allResults.length} total results`);

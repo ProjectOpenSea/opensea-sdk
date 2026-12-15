@@ -6,7 +6,6 @@ import {
   type EventAsset,
   type GetEventsResponse,
   type ListingEvent,
-  type OfferEvent,
   type SaleEvent,
   type TransferEvent,
 } from "../../src/api/types"
@@ -48,7 +47,7 @@ describe("API: EventsAPI", () => {
             maker: "0x123",
             taker: "",
             isPrivateListing: false,
-          } as unknown as ListingEvent,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: "cursor-123",
       }
@@ -194,9 +193,13 @@ describe("API: EventsAPI", () => {
     test("handles multiple events in response", async () => {
       const mockResponse: GetEventsResponse = {
         assetEvents: [
-          { eventType: AssetEventType.LISTING } as unknown as ListingEvent,
+          {
+            eventType: AssetEventType.LISTING,
+          } as unknown as GetEventsResponse["assetEvents"][number],
           { eventType: AssetEventType.SALE } as unknown as SaleEvent,
-          { eventType: AssetEventType.TRANSFER } as unknown as TransferEvent,
+          {
+            eventType: AssetEventType.TRANSFER,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: undefined,
       }
@@ -234,7 +237,7 @@ describe("API: EventsAPI", () => {
             fromAddress: "0x000",
             toAddress: address,
             nft: {} as EventAsset,
-          } as unknown as TransferEvent,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: "cursor-123",
       }
@@ -475,7 +478,7 @@ describe("API: EventsAPI", () => {
             asset: {} as EventAsset,
             maker: "0x123",
             taker: "",
-          } as unknown as OfferEvent,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: "cursor-123",
       }
@@ -610,7 +613,7 @@ describe("API: EventsAPI", () => {
             maker: "0x123",
             taker: "",
             isPrivateListing: false,
-          } as unknown as ListingEvent,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: undefined,
       }
@@ -670,7 +673,7 @@ describe("API: EventsAPI", () => {
             fromAddress: "0x111",
             toAddress: "0x222",
             nft: {} as EventAsset,
-          } as unknown as TransferEvent,
+          } as unknown as GetEventsResponse["assetEvents"][number],
         ],
         next: undefined,
       }
@@ -682,6 +685,36 @@ describe("API: EventsAPI", () => {
       expect(result.assetEvents[0].eventType).toBe(AssetEventType.TRANSFER)
       expect((result.assetEvents[0] as TransferEvent).fromAddress).toBe("0x111")
       expect((result.assetEvents[0] as TransferEvent).toAddress).toBe("0x222")
+    })
+  })
+
+  test("camelizes the spec response and preserves a null cursor", async () => {
+    const wire = {
+      asset_events: [
+        {
+          event_type: "sale",
+          event_timestamp: 123,
+          chain: "ethereum",
+          quantity: 1,
+          closing_date: 123,
+          buyer: "buyer",
+          seller: "seller",
+          marketplace: null,
+        },
+      ],
+      next: null,
+    }
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(wire), { status: 200 }),
+    )
+    const response: GetEventsResponse = await new OpenSeaAPI({
+      apiKey: "key",
+    }).events.getEvents()
+    expect(response.next).toBeNull()
+    expect(response.assetEvents[0]).toMatchObject({
+      eventType: "sale",
+      eventTimestamp: 123,
+      marketplace: null,
     })
   })
 

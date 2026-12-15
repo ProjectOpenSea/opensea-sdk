@@ -1,3 +1,4 @@
+import type { SeaportRequest } from "@opensea/api-types"
 import { CROSS_CHAIN_SEAPORT_V1_6_ADDRESS } from "@opensea/seaport-js"
 import { API_V2_PREFIX } from "../api/apiPaths"
 import { type Chain, OrderSide } from "../types"
@@ -5,6 +6,30 @@ import { getSeaportAddress } from "../utils"
 import type { ProtocolData } from "./types"
 
 export const DEFAULT_SEAPORT_CONTRACT_ADDRESS = CROSS_CHAIN_SEAPORT_V1_6_ADDRESS
+
+export const getSeaportPostParameters = (
+  parameters: ProtocolData["parameters"],
+): SeaportRequest["parameters"] & ProtocolData["parameters"] => {
+  const count = Number(parameters.totalOriginalConsiderationItems)
+  if (
+    (typeof parameters.totalOriginalConsiderationItems === "string" &&
+      parameters.totalOriginalConsiderationItems.trim() === "") ||
+    !Number.isSafeInteger(count) ||
+    count < 0 ||
+    count > 2147483647
+  ) {
+    throw new Error(
+      "totalOriginalConsiderationItems must be a non-negative int32",
+    )
+  }
+  return {
+    ...parameters,
+    startTime: String(parameters.startTime),
+    endTime: String(parameters.endTime),
+    counter: String(parameters.counter),
+    totalOriginalConsiderationItems: count,
+  }
+}
 
 /**
  * Build the POST /api/v2/offers body for a collection offer.
@@ -93,6 +118,14 @@ export const getFulfillmentDataPath = (side: OrderSide) => {
   return `${API_V2_PREFIX}/${sidePath}/fulfillment_data`
 }
 
+const fulfillmentQuantity = (units: string): number => {
+  const value = Number(units)
+  if (!/^\d+$/.test(units) || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error("unitsToFill must be a positive safe integer")
+  }
+  return value
+}
+
 export const getFulfillListingPayload = (
   fulfillerAddress: string,
   orderHash: string,
@@ -108,7 +141,7 @@ export const getFulfillListingPayload = (
     listing: { hash: string; chain: Chain; protocolAddress: string }
     fulfiller: { address: string }
     consideration?: { assetContractAddress: string; tokenId: string }
-    unitsToFill: string
+    unitsToFill: number
     recipient?: string
     includeOptionalCreatorFees: boolean
   } = {
@@ -118,7 +151,7 @@ export const getFulfillListingPayload = (
       protocolAddress,
     },
     fulfiller: { address: fulfillerAddress },
-    unitsToFill,
+    unitsToFill: fulfillmentQuantity(unitsToFill),
     includeOptionalCreatorFees,
   }
 
@@ -145,7 +178,7 @@ export const getFulfillOfferPayload = (
     offer: { hash: string; chain: Chain; protocolAddress: string }
     fulfiller: { address: string }
     consideration?: { assetContractAddress: string; tokenId: string }
-    unitsToFill: string
+    unitsToFill: number
     includeOptionalCreatorFees: boolean
   } = {
     offer: {
@@ -154,7 +187,7 @@ export const getFulfillOfferPayload = (
       protocolAddress,
     },
     fulfiller: { address: fulfillerAddress },
-    unitsToFill,
+    unitsToFill: fulfillmentQuantity(unitsToFill),
     includeOptionalCreatorFees,
   }
 

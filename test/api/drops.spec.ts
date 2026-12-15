@@ -17,6 +17,33 @@ describe("API: DropsAPI", () => {
     dropsAPI = new DropsAPI(fetcher)
   })
 
+  test("repeats drop chains and preserves nullable cursors", async () => {
+    const fetchStub = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ drops: [], next: null }), {
+        status: 200,
+      }),
+    )
+    try {
+      const { drops } = new OpenSeaAPI({ apiKey: "key" })
+      const response = await drops.getDrops({
+        cursor: "a/b",
+        chains: ["ethereum", "base"],
+      })
+      fetchStub.mockResolvedValue(new Response(JSON.stringify({ drops: [] })))
+      await drops.getDrops({ chains: [] })
+      expect(response.drops).toEqual([])
+      expect(response.next).toBeNull()
+      const url = new URL(String(fetchStub.mock.calls[0][0]))
+      expect(url.searchParams.get("cursor")).toBe("a/b")
+      expect(url.searchParams.getAll("chains")).toEqual(["ethereum", "base"])
+      expect(
+        new URL(String(fetchStub.mock.calls[1][0])).searchParams.has("chains"),
+      ).toBe(false)
+    } finally {
+      fetchStub.mockRestore()
+    }
+  })
+
   test("builds cross-chain mint transactions with the full request", async () => {
     const response: CrossChainDropMintResponse = {
       transactions: [

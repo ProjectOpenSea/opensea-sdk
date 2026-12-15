@@ -1,4 +1,5 @@
 import type {
+  OperationPathParams,
   OperationQueryParams,
   OperationRequestBody,
   OperationResponse,
@@ -415,7 +416,7 @@ export class WalletAuthAPI {
    */
   createCollectionImageUpload(
     slug: string,
-    imageType: string,
+    imageType: OperationPathParams<"upload_collection_image">["image_type"],
     contentType: WalletAuthQuery<"upload_collection_image">["contentType"],
   ) {
     const query = new URLSearchParams({ content_type: contentType })

@@ -145,9 +145,13 @@ describe("WalletAuthAPI", () => {
       ],
       [
         "POST",
-        "/api/v2/collections/collection/images/banner?content_type=image%2Fpng",
+        "/api/v2/collections/collection/images/banner_image?content_type=image%2Fpng",
         () =>
-          api.createCollectionImageUpload("collection", "banner", "image/png"),
+          api.createCollectionImageUpload(
+            "collection",
+            "banner_image",
+            "image/png",
+          ),
       ],
       [
         "POST",

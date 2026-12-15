@@ -3,6 +3,7 @@ import {
   getFulfillListingPayload,
   getFulfillmentDataPath,
   getFulfillOfferPayload,
+  getSeaportPostParameters,
 } from "../orders/utils"
 import { type Chain, OrderSide } from "../types"
 import type { Camelize } from "../utils/case"
@@ -51,9 +52,9 @@ export class OrdersAPI {
   }
 
   /**
-   * Gets how long an order of the given type may last, in seconds, and the standard duration
-   * presets within those limits. Order creation enforces the same minimum and maximum. These are
-   * the Seaport (EVM) rules; Solana orders do not apply them.
+   * Gets duration selection bounds in seconds and the standard presets within them. Order
+   * creation applies its own checks, so these bounds are not exact rejection thresholds. These
+   * are the Seaport (EVM) rules; Solana orders do not apply the item offer minimum or offer cap.
    * @param orderType `item_offer`, `collection_offer`, `trait_offer` or `listing`.
    */
   async getDurationLimits(
@@ -67,6 +68,7 @@ export class OrdersAPI {
 
   /**
    * Generate the data needed to fulfill a listing or an offer onchain.
+   * `unitsToFill` must be a positive integer no greater than `Number.MAX_SAFE_INTEGER`.
    */
   async generateFulfillmentData(
     fulfillerAddress: string,
@@ -132,6 +134,7 @@ export class OrdersAPI {
       getPostListingPath(this.chain, "seaport"),
       {
         ...order,
+        parameters: getSeaportPostParameters(order.parameters),
         protocol_address: protocolAddress,
       },
       undefined,
@@ -162,6 +165,7 @@ export class OrdersAPI {
       getPostOfferPath(this.chain, "seaport"),
       {
         ...order,
+        parameters: getSeaportPostParameters(order.parameters),
         protocol_address: protocolAddress,
       },
       undefined,

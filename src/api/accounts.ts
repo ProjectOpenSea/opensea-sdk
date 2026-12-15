@@ -1,6 +1,7 @@
 import type { OperationResponse } from "@opensea/api-types"
 import type { Chain, OpenSeaAccount, OpenSeaPaymentToken } from "../types"
 import {
+  getAccountPackRipsPath,
   getAccountPath,
   getAccountTokensPath,
   getAgentProfileRelationshipsPath,
@@ -20,6 +21,8 @@ import {
 } from "./apiPaths"
 import type { Fetcher } from "./fetcher"
 import type {
+  AccountPackRipsArgs,
+  AccountPackRipsResponse,
   AgentProfileRelationshipsResponse,
   ClosedPositionsResponse,
   GetAccountArgs,
@@ -28,6 +31,7 @@ import type {
   GetNftPositionsArgs,
   GetNftPositionsResponse,
   PortfolioArgs,
+  PortfolioHistoryArgs,
   PortfolioHistoryResponse,
   PortfolioStatsResponse,
   PositionTokenTransfersResponse,
@@ -43,10 +47,6 @@ import type {
   WalletPnlResponse,
   WalletTokenTransfersArgs,
 } from "./types"
-
-function joinArray(value: string[] | undefined): string | undefined {
-  return value && value.length > 0 ? value.join(",") : undefined
-}
 
 /**
  * Account and payment token related API operations
@@ -70,7 +70,8 @@ export class AccountsAPI {
   }
 
   /**
-   * Fetch account for an address.
+   * Fetch an account by address or username. Do not cache responses expanded
+   * with `include: ["wallets"]`: wallet visibility can change.
    */
   async getAccount(
     address: string,
@@ -125,6 +126,17 @@ export class AccountsAPI {
     return response
   }
 
+  /** Read pack rip history for an owned wallet using the read:packs scope. */
+  async getAccountPackRips(
+    address: string,
+    args?: AccountPackRipsArgs,
+  ): Promise<AccountPackRipsResponse> {
+    return this.fetcher.get<OperationResponse<"get_account_pack_rips">>(
+      getAccountPackRipsPath(address),
+      args,
+    )
+  }
+
   /**
    * Read public NFT position history for a wallet using a wallet identity
    * token and API key. The server filters and sorts within its most recent
@@ -158,11 +170,11 @@ export class AccountsAPI {
    */
   async getPortfolioHistory(
     address: string,
-    args?: PortfolioArgs,
+    args?: PortfolioHistoryArgs,
   ): Promise<PortfolioHistoryResponse> {
     return this.fetcher.get<PortfolioHistoryResponse>(
       getPortfolioHistoryPath(address),
-      args,
+      { timeframe: args?.timeframe },
     )
   }
 
@@ -175,11 +187,7 @@ export class AccountsAPI {
   ): Promise<ProfileOffersResponse> {
     return this.fetcher.get<ProfileOffersResponse>(
       getProfileOffersReceivedPath(address),
-      {
-        ...args,
-        collectionSlugs: joinArray(args?.collectionSlugs),
-        chains: joinArray(args?.chains),
-      },
+      args,
     )
   }
 
@@ -192,11 +200,7 @@ export class AccountsAPI {
   ): Promise<ProfileOffersResponse> {
     return this.fetcher.get<ProfileOffersResponse>(
       getProfileOffersPath(address),
-      {
-        ...args,
-        collectionSlugs: joinArray(args?.collectionSlugs),
-        chains: joinArray(args?.chains),
-      },
+      args,
     )
   }
 
@@ -209,11 +213,7 @@ export class AccountsAPI {
   ): Promise<ProfileListingsResponse> {
     return this.fetcher.get<ProfileListingsResponse>(
       getProfileListingsPath(address),
-      {
-        ...args,
-        collectionSlugs: joinArray(args?.collectionSlugs),
-        chains: joinArray(args?.chains),
-      },
+      args,
     )
   }
 
@@ -226,10 +226,7 @@ export class AccountsAPI {
   ): Promise<ProfileFavoritesResponse> {
     return this.fetcher.get<ProfileFavoritesResponse>(
       getProfileFavoritesPath(address),
-      {
-        ...args,
-        chains: joinArray(args?.chains),
-      },
+      args,
     )
   }
 
@@ -275,10 +272,7 @@ export class AccountsAPI {
   ): Promise<ProfileCollectionsResponse> {
     return this.fetcher.get<ProfileCollectionsResponse>(
       getProfileCollectionsPath(address),
-      {
-        ...args,
-        chains: joinArray(args?.chains),
-      },
+      args,
     )
   }
 }

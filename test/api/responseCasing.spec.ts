@@ -6,6 +6,8 @@ import { describe, expect, expectTypeOf, test } from "vitest"
 import {
   type Camelize,
   camelizeKeysDeep,
+  type GetListingsResponse,
+  type GetOffersResponse,
   type GetTraitsResponse,
   type OpenSeaAccount,
   OpenSeaAPI,
@@ -51,6 +53,11 @@ function _casingPairings(
     rightViaSdkAlias,
   ]
 }
+
+const nullableListingCursor: GetListingsResponse = { listings: [], next: null }
+const nullableOfferCursor: GetOffersResponse = { offers: [], next: null }
+void nullableListingCursor
+void nullableOfferCursor
 
 /** A wire shape with keys the rewrite would rename, for the assertions below. */
 type WireShape = {

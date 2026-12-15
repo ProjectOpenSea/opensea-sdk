@@ -2,6 +2,7 @@ import type { ProtocolData } from "../orders/types"
 import {
   getBuildCollectionOfferPayload,
   getPostCollectionOfferPayload,
+  getSeaportPostParameters,
 } from "../orders/utils"
 import type { Chain } from "../types"
 import {
@@ -235,11 +236,12 @@ export class OffersAPI {
     traitValue?: string,
     traits?: Array<{ type: string; value: string }>,
     numericTraits?: Array<{ type: string; min?: number; max?: number }>,
+    criteria?: BuildOfferResponse["criteria"],
   ): Promise<CollectionOffer | null> {
     validateTraitParams(traitType, traitValue, traits, numericTraits)
     const payload = getPostCollectionOfferPayload(
       slug,
-      order,
+      { ...order, parameters: getSeaportPostParameters(order.parameters) },
       this.chain,
       traitType,
       traitValue,
@@ -248,7 +250,7 @@ export class OffersAPI {
     )
     return await this.fetcher.post<CollectionOffer>(
       getPostCollectionOfferPath(),
-      payload,
+      { ...payload, criteria: criteria ?? payload.criteria },
       undefined,
       { snakeizeBody: false },
     )

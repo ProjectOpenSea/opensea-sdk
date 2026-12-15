@@ -1,3 +1,4 @@
+import type { OperationResponse } from "@opensea/api-types"
 import type { Chain, OpenSeaCollection } from "../types"
 import {
   getBatchNFTsPath,
@@ -184,12 +185,15 @@ export class NFTsAPI {
     identifier: string,
     chain: Chain = this.chain,
     ignoreCachedItemUrls?: boolean,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<OperationResponse<"refresh_nft_metadata">> {
     let path = getRefreshMetadataPath(chain, address, identifier)
     if (ignoreCachedItemUrls !== undefined) {
       path += `?ignoreCachedItemUrls=${ignoreCachedItemUrls}`
     }
-    return this.fetcher.post<Record<string, unknown>>(path, {})
+    return this.fetcher.post<OperationResponse<"refresh_nft_metadata">>(
+      path,
+      {},
+    )
   }
 
   /**

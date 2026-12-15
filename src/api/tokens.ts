@@ -46,8 +46,9 @@ import type {
   TokenHoldersResponse,
   TokenLiquidityPoolsArgs,
   TokenLiquidityPoolsResponse,
+  TokenOhlcvArgs,
+  TokenPriceHistoryArgs,
   TokenSwapActivityPaginatedResponse,
-  TokenTimeSeriesArgs,
 } from "./types"
 
 /**
@@ -116,7 +117,7 @@ export class TokensAPI {
    * Gets details for a specific token.
    */
   async getToken(chain: string, address: string): Promise<GetTokenResponse> {
-    const response = await this.fetcher.get<GetTokenResponse>(
+    const response = await this.fetcher.get<OperationResponse<"get_token">>(
       getTokenPath(chain, address),
     )
     return response
@@ -140,11 +141,15 @@ export class TokensAPI {
 
   /**
    * Fetch multiple tokens in a single request by chain + contract address.
+   * Tokens not found by the API are silently omitted from the response.
    */
   async getTokensBatch(
     request: BatchTokensRequest,
   ): Promise<TokenBatchResponse> {
-    return this.fetcher.post<TokenBatchResponse>(getBatchTokensPath(), request)
+    return this.fetcher.post<OperationResponse<"get_tokens_batch">>(
+      getBatchTokensPath(),
+      request,
+    )
   }
 
   /**
@@ -154,11 +159,15 @@ export class TokensAPI {
   async getTokenPriceHistory(
     chain: Chain,
     address: string,
-    args: TokenTimeSeriesArgs,
+    args: TokenPriceHistoryArgs,
   ): Promise<PriceHistoryResponse> {
     return this.fetcher.get<PriceHistoryResponse>(
       getTokenPriceHistoryPath(chain, address),
-      args,
+      {
+        startTime: args.startTime,
+        endTime: args.endTime,
+        bucketSize: args.bucketSize,
+      },
     )
   }
 
@@ -169,7 +178,7 @@ export class TokensAPI {
   async getTokenOhlcv(
     chain: Chain,
     address: string,
-    args: TokenTimeSeriesArgs & { bucketSize: string },
+    args: TokenOhlcvArgs,
   ): Promise<OhlcvResponse> {
     return this.fetcher.get<OhlcvResponse>(
       getTokenOhlcvPath(chain, address),

@@ -58,6 +58,8 @@ describe("SDK: getAllListings", () => {
       "Cursor for next page should not be null",
     ).toBeTruthy()
 
+    if (!response.next) throw new Error("Expected a next-page cursor")
+
     // Should get the next page of listings
     const responsePage2 = await getReadOnlySdkForChain(
       Chain.Mainnet,

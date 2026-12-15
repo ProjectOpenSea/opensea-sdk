@@ -18,18 +18,19 @@ export const expectValidOrder = (order: Offer | Listing) => {
 }
 
 /**
- * Generates a random expiration timestamp between 15 minutes and 1 hour from now.
+ * Generates a random expiration timestamp between 75 minutes and 2 hours from now.
+ * The API rejects item offers that last under 1 hour from both their start time
+ * and receipt, so the floor leaves room for signing and request latency.
  * Uses cryptographically secure random bytes with rejection sampling to ensure
- * uniform distribution and avoid modulo bias. The result is rounded down to the
- * nearest minute for cleaner test values.
+ * uniform distribution and avoid modulo bias.
  *
- * @returns Unix timestamp in seconds representing a future expiration time (rounded to minute)
+ * @returns Unix timestamp in seconds representing a future expiration time
  */
 export const getRandomExpiration = (): number => {
   const now = getCurrentUnixTimestamp()
-  const fifteenMinutes = TimeInSeconds.MINUTE * 15
-  const oneHour = TimeInSeconds.HOUR
-  const range = oneHour - fifteenMinutes + 1
+  const minLifetime = TimeInSeconds.MINUTE * 75
+  const maxLifetime = TimeInSeconds.HOUR * 2
+  const range = maxLifetime - minLifetime + 1
 
   const maxValue = 0xffffffff // 2^32 - 1
   const rejectionThreshold = maxValue - (maxValue % range)
@@ -40,7 +41,7 @@ export const getRandomExpiration = (): number => {
     randomValue = randomBuffer.readUInt32BE(0)
   } while (randomValue >= rejectionThreshold)
 
-  const randomSeconds = (randomValue % range) + fifteenMinutes
+  const randomSeconds = (randomValue % range) + minLifetime
   return now + randomSeconds
 }
 

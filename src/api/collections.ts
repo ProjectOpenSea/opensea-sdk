@@ -1,3 +1,4 @@
+import type { OperationResponse } from "@opensea/api-types"
 import type { Chain, OpenSeaCollection, OpenSeaCollectionStats } from "../types"
 import {
   getBatchCollectionsPath,
@@ -135,10 +136,7 @@ export class CollectionsAPI {
   ): Promise<GetCollectionsPaginatedResponse> {
     return this.fetcher.get<GetCollectionsPaginatedResponse>(
       getTrendingCollectionsPath(),
-      {
-        ...args,
-        chains: args?.chains?.join(","),
-      },
+      args,
     )
   }
 
@@ -150,10 +148,7 @@ export class CollectionsAPI {
   ): Promise<GetCollectionsPaginatedResponse> {
     return this.fetcher.get<GetCollectionsPaginatedResponse>(
       getTopCollectionsPath(),
-      {
-        ...args,
-        chains: args?.chains?.join(","),
-      },
+      args,
     )
   }
 
@@ -177,21 +172,20 @@ export class CollectionsAPI {
     slug: string,
     args?: CollectionOfferAggregatesArgs,
   ): Promise<CollectionOfferAggregatesPaginatedResponse> {
-    return this.fetcher.get<CollectionOfferAggregatesPaginatedResponse>(
-      getCollectionOfferAggregatesPath(slug),
-      args,
-    )
+    return this.fetcher.get<
+      OperationResponse<"get_collection_offer_aggregates">
+    >(getCollectionOfferAggregatesPath(slug), args)
   }
 
   /**
    * Fetch holders of a collection, ranked by quantity owned. Optionally
-   * filter to a single owner via `args.owned_by`.
+   * filter to a single owner via `args.ownedBy`.
    */
   async getCollectionHolders(
     slug: string,
     args?: CollectionHoldersArgs,
   ): Promise<CollectionHoldersPaginatedResponse> {
-    return this.fetcher.get<CollectionHoldersPaginatedResponse>(
+    return this.fetcher.get<OperationResponse<"get_collection_holders">>(
       getCollectionHoldersPath(slug),
       args,
     )
@@ -204,7 +198,7 @@ export class CollectionsAPI {
     slug: string,
     args?: CollectionFloorPricesArgs,
   ): Promise<FloorPriceHistoryResponse> {
-    return this.fetcher.get<FloorPriceHistoryResponse>(
+    return this.fetcher.get<OperationResponse<"get_collection_floor_prices">>(
       getCollectionFloorPricesPath(slug),
       args,
     )

@@ -7,9 +7,10 @@ import type {
   GetOffersResponse,
   Offer,
 } from "../../src/api/types"
-import type { OrderComponents, ProtocolData } from "../../src/orders/types"
+import type { ProtocolData } from "../../src/orders/types"
 import { Chain } from "../../src/types"
 import { createMockFetcher } from "../fixtures/fetcher"
+import { mockOrderComponents } from "../fixtures/orders"
 
 describe("API: OffersAPI", () => {
   let mockGet: ReturnType<typeof vi.fn>
@@ -893,11 +894,7 @@ describe("API: OffersAPI", () => {
   describe("postCollectionOffer", () => {
     test("posts collection offer without trait parameters", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {
-          offerer: "0xofferer123",
-          offer: [],
-          consideration: [],
-        } as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig123",
       }
 
@@ -920,7 +917,7 @@ describe("API: OffersAPI", () => {
 
     test("posts collection offer with trait type and value", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig456",
       }
 
@@ -942,7 +939,7 @@ describe("API: OffersAPI", () => {
 
     test("posts collection offer with multiple traits", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig789",
       }
 
@@ -970,7 +967,7 @@ describe("API: OffersAPI", () => {
 
     test("returns null when appropriate", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -986,7 +983,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error on API failure", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -1002,7 +999,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error when both traits array and traitType/traitValue are provided", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -1024,7 +1021,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error when only traitType is provided without traitValue", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -1044,7 +1041,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error when trait in array is missing type", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -1066,7 +1063,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error when numeric trait is missing type", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
@@ -1089,7 +1086,7 @@ describe("API: OffersAPI", () => {
 
     test("throws error when numeric trait min > max", async () => {
       const mockOrder: ProtocolData = {
-        parameters: {} as unknown as OrderComponents,
+        parameters: mockOrderComponents,
         signature: "0xsig",
       }
 
