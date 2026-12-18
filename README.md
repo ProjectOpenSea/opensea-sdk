@@ -167,24 +167,42 @@ Each example is a standalone script that CI type-checks against the current sour
 | [cross-chain-mint.ts](examples/cross-chain-mint.ts) | Build the transactions to pay on one chain and mint a drop on another |
 | [order-actions.ts](examples/order-actions.ts) | Get the ordered steps to fulfill a listing on EVM or Solana |
 | [token-activity-stats.ts](examples/token-activity-stats.ts) | Read precomputed trade count and USD volume for a token |
-| [stream-events.ts](examples/stream-events.ts) | Subscribe to marketplace events over WebSocket |
-| [stream-v2.ts](examples/stream-v2.ts) | Subscribe with the Stream API v2 client, and resume after a restart |
+| [stream-events.ts](examples/stream-events.ts) | Subscribe to marketplace events over WebSocket, and resume after a restart |
 | [response-casing.ts](examples/response-casing.ts) | Type SDK responses correctly, and skip the camelCase conversion |
 
 `OpenSeaAuth` holds the SIWE session, so keep the same instance until you revoke. See the
 [wallet-auth guide](https://docs.opensea.io/reference/auth).
 
-The stream client (`@opensea/sdk/stream`) runs in Node 22+ and browsers with no extra
-dependencies, and stream events don't count toward your API rate limits. Before version 0.4.0 it
-was published as `@opensea/stream-js`. See the [migration guide](developerDocs/stream-migration.md).
-`OpenSeaStreamV2Client` connects to Stream API v2 (`wss://stream-api.opensea.io/subscribe`). It packs up
-to 50 collections onto each socket, and a dropped socket reconnects and resumes without losing or
-repeating events. Each socket sends a small keepalive every 30 seconds, as the server closes clients
-that send nothing for two minutes. If the server can no longer replay what was missed, the socket stops and `onError`
-receives a `StreamV2GapError`. That error, and a `StreamV2ConnectionError` when the socket gives up,
-carries `since`: the stream ID to pass to `subscribe` to pick up where it stopped. The API key never goes in a URL: it is sent in the `X-API-KEY` header,
-or, in browsers, which can't set WebSocket headers, in the WebSocket subprotocol list.
-`OpenSeaStreamClient`, the Phoenix (v1) client, is deprecated in favor of `OpenSeaStreamV2Client`.
+`OpenSeaStreamClient` (`@opensea/sdk/stream`) subscribes to real-time marketplace events over
+the Stream API (`wss://stream-api.opensea.io/subscribe`). It runs in Node 22+ and browsers with no
+extra dependencies, and stream events don't count toward your API rate limits.
+
+```typescript
+import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream"
+
+const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" })
+
+client.subscribe(
+  { collections: ["doodles-official"], events: [EventType.ITEM_SOLD] },
+  event => console.log(event.seq, event.message.payload.sale_price),
+)
+```
+
+Leave out `collections` to receive every collection, and `events` to receive every event type. The
+client packs up to 50 collections onto each socket, and a socket dropped for up to about 5 minutes reconnects and resumes
+without losing or repeating events. Each socket sends a small keepalive every 30 seconds, as the
+server closes clients that send nothing for two minutes. If the server can no longer replay what was
+missed, the socket stops and `onError` receives a `StreamGapError`: backfill its `gap` range from the
+REST events endpoints, then pass its `since` (the last lost event) to `subscribe` to continue after
+the gap. A `StreamConnectionError`, when the socket gives up reconnecting, carries `since` as the last
+event delivered. The API key never goes in a URL: it is sent in the
+`X-API-KEY` header, or, in browsers, which can't set WebSocket headers, in the WebSocket subprotocol
+list.
+
+Each new socket checks your API key against its REST read quota, so subscribe to many collections
+from one client rather than opening a client per collection. Version 17 replaced the Phoenix (v1)
+client and renamed `OpenSeaStreamV2Client` to `OpenSeaStreamClient`. See the
+[migration guide](developerDocs/stream-migration.md).
 
 When fulfilling on Solana, run `actions.steps` in order and submit a partially signed transaction
 or Jito bundle exactly as the response directs. Don't rebuild it or broadcast it through a public
@@ -195,7 +213,7 @@ RPC.
 - [Quick start guide](developerDocs/quick-start.md)
 - [Getting started guide](developerDocs/getting-started.md)
 - [API reference](developerDocs/api-reference.md)
-- [Stream migration from @opensea/stream-js](developerDocs/stream-migration.md)
+- [Stream migration to version 17](developerDocs/stream-migration.md)
 - [Advanced use cases](developerDocs/advanced-use-cases.md)
 - [FAQ](developerDocs/faq.md)
 - [Contributing](CONTRIBUTING.md)

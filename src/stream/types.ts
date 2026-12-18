@@ -1,66 +1,3 @@
-import type { StreamWebSocketConstructor } from "./transport/types"
-
-export type OnClientEvent = <Payload>(
-  collection: string,
-  eventType: EventType,
-  event: BaseStreamMessage<Payload>,
-) => boolean
-
-/**
- * Connection tuning for the stream socket.
- *
- * Replaces the `Partial<SocketConnectOption>` type that `@opensea/stream-js`
- * borrowed from `@types/phoenix`. The options that only ever fed phoenix's
- * longpoll fallback and binary serializer (`sessionStorage`,
- * `longPollFallbackMs`, `binaryType`, `vsn`, `encode`, `decode`) are gone,
- * because neither path is used against the OpenSea stream.
- */
-export type StreamConnectOptions = {
-  /**
-   * WebSocket implementation. Defaults to the global `WebSocket`, which every
-   * browser and Node 22+ provides. Only set this on older runtimes, passing
-   * something like the `ws` package.
-   */
-  transport?: StreamWebSocketConstructor
-  /** Extra query parameters to append to the socket URL. */
-  params?: Record<string, string>
-  /** Milliseconds to wait for a subscription acknowledgement. Default 10000. */
-  timeout?: number
-  /** Milliseconds between heartbeats. Default 30000. */
-  heartbeatIntervalMs?: number
-  /** Backoff before reconnect attempt `tries` (1-indexed). */
-  reconnectAfterMs?: (tries: number) => number
-}
-
-/**
- * OpenSea Stream API configuration object.
- *
- * @param apiKey OpenSea API key, named to match `OpenSeaAPIConfig.apiKey`
- *   used elsewhere in the SDK.
- * @param network `Network` to use. Defaults to `Network.MAINNET`.
- * @param apiUrl Optional base URL override for the socket.
- * @param connectOptions connection tuning, see `StreamConnectOptions`.
- * @param onError a callback invoked whenever a transport error occurs.
- * @param logLevel `LogLevel` controlling how much the client logs.
- * @param onEvent a callback invoked whenever an event is emitted, useful for
- *   metrics or logging. Returning false filters the event so the subscription
- *   callback is not invoked.
- */
-export type ClientConfig = {
-  network?: Network
-  apiUrl?: string
-  /** OpenSea API key. */
-  apiKey?: string
-  connectOptions?: StreamConnectOptions
-  onError?: (error: unknown) => void
-  logLevel?: LogLevel
-  onEvent?: OnClientEvent
-}
-
-export enum Network {
-  MAINNET = "mainnet",
-}
-
 export enum EventType {
   ITEM_METADATA_UPDATED = "item_metadata_updated",
   ITEM_LISTED = "item_listed",
@@ -260,12 +197,3 @@ export interface OrderValidationEventPayload {
 
 export type OrderValidationEvent =
   BaseStreamMessage<OrderValidationEventPayload>
-
-export type Callback<Event> = (event: Event) => unknown
-
-export enum LogLevel {
-  DEBUG = 20,
-  INFO = 30,
-  WARN = 40,
-  ERROR = 50,
-}

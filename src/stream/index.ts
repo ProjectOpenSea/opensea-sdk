@@ -5,16 +5,18 @@
  *
  * @example
  * ```ts
- * import { OpenSeaStreamClient } from "@opensea/sdk/stream"
+ * import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream"
  *
  * const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" })
- * client.onItemSold("doodles-official", event => console.log(event))
+ * client.subscribe(
+ *   { collections: ["doodles-official"], events: [EventType.ITEM_SOLD] },
+ *   event => console.log(event.seq, event.message),
+ * )
  * ```
  *
  * @module
  */
 
-export * from "./client"
+export { OpenSeaStreamClient, STREAM_ENDPOINT } from "./client"
+export * from "./client-types"
 export * from "./types"
-export { OpenSeaStreamV2Client, STREAM_V2_ENDPOINT } from "./v2/client"
-export * from "./v2/types"

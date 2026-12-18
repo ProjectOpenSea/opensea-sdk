@@ -17,7 +17,7 @@ To start, get an API key and create an `OpenSeaSDK` instance. Listings and offer
 - [Getting started](getting-started.md): fetch NFTs, make offers, create listings, buy and sell
 - [API reference](api-reference.md): every SDK method
 - [Advanced use cases](advanced-use-cases.md): bulk orders, cancellation, event listeners, and more
-- [Stream migration](stream-migration.md): moving from `@opensea/stream-js`
+- [Stream migration](stream-migration.md): moving to the version 17 `OpenSeaStreamClient`
 - [FAQ](faq.md)
 - [Contributing](contributing.md)
 

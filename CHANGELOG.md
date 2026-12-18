@@ -1,5 +1,16 @@
 # @opensea/sdk
 
+## 17.0.0
+
+### Major Changes
+
+- c9825ea: `OpenSeaStreamClient` in `@opensea/sdk/stream` is now the client for the Stream API's `/subscribe` endpoint, and the Phoenix (v1) client it replaces is removed.
+
+  - Coming from `OpenSeaStreamV2Client` (16.3.0 and later): rename the imports. `OpenSeaStreamV2Client` is now `OpenSeaStreamClient`, `STREAM_V2_ENDPOINT` is `STREAM_ENDPOINT`, and every `StreamV2*` type and error drops the `V2` (`StreamGapError`, `StreamConnectionError`, `StreamClientConfig`, `StreamSubscribeOptions`, `StreamSubscription`, `StreamEvent`, `StreamGap`, `StreamWebSocket`). Behavior is unchanged.
+  - Coming from the Phoenix client: replace each `on*` call with `subscribe({ collections, events }, handler)`, and read the event from `event.message`. The new client resumes after a disconnect of up to about 5 minutes without losing or repeating events (a longer outage is reported as a `StreamGapError`), packs up to 50 collections onto each socket, and keeps the API key out of URLs. The Phoenix-only exports `ClientConfig`, `StreamConnectOptions`, `OnClientEvent`, `Network`, `LogLevel` and `Callback` are removed. `EventType` and the event payload types are unchanged.
+
+  The server keeps serving the Phoenix protocol until February 18, 2027, so projects on 16.x keep working until then. See [the migration guide](https://github.com/ProjectOpenSea/opensea-sdk/blob/main/developerDocs/stream-migration.md).
+
 ## 16.6.0
 
 ### Minor Changes

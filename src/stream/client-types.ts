@@ -9,10 +9,10 @@ import type {
   ItemTransferredEvent,
   OrderValidationEvent,
   TraitOfferEvent,
-} from "../types"
+} from "./types"
 
 /** The message each event type delivers. */
-export interface StreamV2EventMap {
+export interface StreamEventMap {
   [EventType.ITEM_METADATA_UPDATED]: ItemMetadataUpdate
   [EventType.ITEM_LISTED]: ItemListedEvent
   [EventType.ITEM_SOLD]: ItemSoldEvent
@@ -26,7 +26,7 @@ export interface StreamV2EventMap {
 }
 
 /** One delivered event, narrowed by `type`. */
-export type StreamV2Event<E extends EventType = EventType> = {
+export type StreamEvent<E extends EventType = EventType> = {
   [K in E]: {
     type: K
     /**
@@ -34,11 +34,11 @@ export type StreamV2Event<E extends EventType = EventType> = {
      * after it; repeats are dropped before delivery.
      */
     seq: string
-    message: StreamV2EventMap[K]
+    message: StreamEventMap[K]
   }
 }[E]
 
-export interface StreamV2SubscribeOptions<E extends EventType = EventType> {
+export interface StreamSubscribeOptions<E extends EventType = EventType> {
   /**
    * Collection slugs to follow. Omit for every collection (the firehose).
    * The client packs collections from all subscriptions onto shared sockets.
@@ -53,7 +53,7 @@ export interface StreamV2SubscribeOptions<E extends EventType = EventType> {
   since?: string
 }
 
-export interface StreamV2Subscription {
+export interface StreamSubscription {
   /** Stop delivering to this subscription's handler. */
   unsubscribe(): void
 }
@@ -63,7 +63,7 @@ export interface StreamV2Subscription {
  * collections (`"*"` for the firehose), for example because a reconnect's
  * window was older than the server keeps.
  */
-export interface StreamV2Gap {
+export interface StreamGap {
   collections: string[] | "*"
   /** Last stream ID delivered before the gap, or `null` when none was. */
   after: string | null
@@ -77,27 +77,27 @@ export interface StreamV2Gap {
  * Events were lost and cannot be replayed. Reported through `onError` (or
  * `logger`, or `console.error`); the socket's subscriptions then stop.
  */
-export class StreamV2GapError extends Error {
+export class StreamGapError extends Error {
   /**
    * Pass as `since` to resubscribe past the loss: the last lost stream ID, or
    * `null` (subscribe live) when the server did not name it.
    */
   public readonly since: string | null
 
-  constructor(public readonly gap: StreamV2Gap) {
+  constructor(public readonly gap: StreamGap) {
     const collections =
       gap.collections === "*" ? "every collection" : gap.collections.join(",")
     super(
       `Missed events for ${collections} after ${gap.after ?? "the start"}${gap.to ? ` up to ${gap.to}` : ""} that the server could not replay` +
         (gap.reason ? ` (${gap.reason})` : ""),
     )
-    this.name = "StreamV2GapError"
+    this.name = "StreamGapError"
     this.since = gap.to
   }
 }
 
 /** A socket stopped reconnecting; its subscriptions receive nothing more. */
-export class StreamV2ConnectionError extends Error {
+export class StreamConnectionError extends Error {
   constructor(
     message: string,
     public readonly collections: string[] | "*",
@@ -108,12 +108,12 @@ export class StreamV2ConnectionError extends Error {
     public readonly since: string | null = null,
   ) {
     super(message)
-    this.name = "StreamV2ConnectionError"
+    this.name = "StreamConnectionError"
   }
 }
 
 /** Minimal structural shape of a WebSocket. */
-export interface StreamV2WebSocket {
+export interface StreamWebSocket {
   readyState: number
   binaryType?: string
   send(data: string): void
@@ -128,13 +128,13 @@ export interface StreamV2WebSocket {
  * A WebSocket constructor in the `ws` package's shape, which takes handshake
  * headers in a third argument. Only needed where there is no global WebSocket.
  */
-export type StreamV2WebSocketConstructor = new (
+export type StreamWebSocketConstructor = new (
   url: string,
   protocols: string,
   options: { headers: Record<string, string> },
-) => StreamV2WebSocket
+) => StreamWebSocket
 
-export interface StreamV2ClientConfig {
+export interface StreamClientConfig {
   /**
    * OpenSea API key. Sent in the `X-API-KEY` header, or as an `os.key.` WebSocket
    * subprotocol where the runtime cannot send headers (browsers). Never in a URL.
@@ -155,7 +155,7 @@ export interface StreamV2ClientConfig {
    * WebSocket implementation in the `ws` package's shape. Defaults to the
    * global `WebSocket`.
    */
-  webSocket?: StreamV2WebSocketConstructor
+  webSocket?: StreamWebSocketConstructor
   /** Collections packed onto one socket, from 1 to 50 (the server's limit). Defaults to 50. */
   maxCollectionsPerSocket?: number
   /**
@@ -166,7 +166,7 @@ export interface StreamV2ClientConfig {
   /** Delay before reconnect attempt `tries` (1-indexed). */
   reconnectAfterMs?: (tries: number) => number
   /**
-   * Errors from sockets and handlers, including `StreamV2ConnectionError`.
+   * Errors from sockets and handlers, including `StreamConnectionError`.
    * Without this or `logger`, errors go to `console.error`.
    */
   onError?: (error: unknown) => void

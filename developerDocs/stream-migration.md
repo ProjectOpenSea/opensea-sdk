@@ -1,212 +1,188 @@
-# Migrating from @opensea/stream-js
+# Migrating to the version 17 stream client
 
-The OpenSea Stream client now ships inside `@opensea/sdk` at the
-`@opensea/sdk/stream` subpath. The standalone `@opensea/stream-js` package is
-deprecated and will not receive further releases.
+In `@opensea/sdk` 17, `OpenSeaStreamClient` from `@opensea/sdk/stream` is the client for the Stream
+API's `/subscribe` endpoint. It replaces two older clients:
 
-Every event type, payload shape, and `on*` method is unchanged, apart from
-`onItemReceivedOffer`, which never received an event (see below). Most projects
-need to change two lines.
+- The Phoenix (v1) client, which version 16 also called `OpenSeaStreamClient` and which
+  `@opensea/stream-js` published before that. It used one `on*` method per event type.
+- `OpenSeaStreamV2Client`, added in 16.3.0. Version 17 renamed it and its types, and its behavior
+  did not change.
 
-## The short version
+The server keeps serving the Phoenix protocol until February 18, 2027, then starts closing those
+connections with close code 4009. A project still on `@opensea/sdk` 16 or `@opensea/stream-js` keeps
+working until then.
 
-```bash
-npm uninstall @opensea/stream-js ws node-localstorage
-npm install @opensea/sdk
-```
+## From OpenSeaStreamV2Client (16.3.0 to 16.x)
+
+Rename the imports. Nothing else changes.
+
+| 16.x | 17 |
+|---|---|
+| `OpenSeaStreamV2Client` | `OpenSeaStreamClient` |
+| `STREAM_V2_ENDPOINT` | `STREAM_ENDPOINT` |
+| `StreamV2ClientConfig` | `StreamClientConfig` |
+| `StreamV2SubscribeOptions` | `StreamSubscribeOptions` |
+| `StreamV2Subscription` | `StreamSubscription` |
+| `StreamV2Event`, `StreamV2EventMap` | `StreamEvent`, `StreamEventMap` |
+| `StreamV2Gap` | `StreamGap` |
+| `StreamV2GapError` | `StreamGapError` |
+| `StreamV2ConnectionError` | `StreamConnectionError` |
+| `StreamV2WebSocket`, `StreamV2WebSocketConstructor` | `StreamWebSocket`, `StreamWebSocketConstructor` |
+
+## From the Phoenix client
+
+The class keeps its name, so a version 16 call site still compiles up to the first `on*` call,
+which TypeScript then rejects. Each event carries the same object a v1 handler received, so most
+handler bodies only change `event.payload` to `event.message.payload`.
 
 ```diff
--import { OpenSeaStreamClient } from "@opensea/stream-js";
-+import { OpenSeaStreamClient } from "@opensea/sdk/stream";
+-import { OpenSeaStreamClient } from "@opensea/stream-js"
+ import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream"
 
--const client = new OpenSeaStreamClient({ token: "YOUR_API_KEY" });
-+const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
+ const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" })
+
+-client.onItemSold("doodles-official", event => {
+-  console.log(event.payload.sale_price)
+-})
++client.subscribe(
++  { collections: ["doodles-official"], events: [EventType.ITEM_SOLD] },
++  event => console.log(event.message.payload.sale_price),
++)
 ```
 
-## What changed
+### What the new client adds
 
-### Node no longer needs `ws` or `node-localstorage`
+- A socket dropped for up to about 5 minutes reconnects and resumes where it stopped, without losing
+  or repeating events. A longer outage is reported as a `StreamGapError`. The Phoenix client dropped
+  whatever was sent while it was disconnected.
+- `subscribe` takes a `since` stream ID and replays events after it, as far back as the server keeps
+  (about 5 minutes). A process can save the last `seq` it handled and pick up from there after a
+  restart.
+- When resuming is impossible, `onError` receives a `StreamGapError` instead of the events going
+  missing silently.
+- Up to 50 collections share one socket.
+- The API key travels in the `X-API-KEY` header, or in browsers as an `os.key.<key>` WebSocket
+  subprotocol entry, never in the URL.
 
-The old README told Node users to install both and pass them through
-`connectOptions`:
+### Subscriptions
 
-```typescript no-check
-// No longer necessary. Not type-checked: it imports two packages the SDK does not depend on.
-import { WebSocket } from "ws";
-import { LocalStorage } from "node-localstorage";
+Each `on*` method becomes a `subscribe` call that names the collections and event types:
 
-const client = new OpenSeaStreamClient({
-  token: "YOUR_API_KEY",
-  connectOptions: { transport: WebSocket, sessionStorage: LocalStorage },
-});
-```
+| Phoenix client | Version 17 |
+|---|---|
+| `client.onItemSold(slug, handler)` | `client.subscribe({ collections: [slug], events: [EventType.ITEM_SOLD] }, handler)` |
+| `client.onItemSold("*", handler)` | `client.subscribe({ events: [EventType.ITEM_SOLD] }, handler)` |
+| `client.onEvents(slug, [a, b], handler)` | `client.subscribe({ collections: [slug], events: [a, b] }, handler)` |
+| One `on*` call per collection | One `subscribe` call with every slug in `collections` |
+| The function an `on*` method returns | `subscription.unsubscribe()` |
+| `client.disconnect()` | `client.disconnect()` |
 
-Node 22 and every browser provide a global `WebSocket`, which the client uses
-automatically:
+Leave out `collections` to receive every collection, and `events` to receive every event type.
+`subscribe` throws for an event type that isn't an `EventType`.
+
+The `on*` methods map to these event types: `onItemListed` to `ITEM_LISTED`, `onItemSold` to
+`ITEM_SOLD`, `onItemTransferred` to `ITEM_TRANSFERRED`, `onItemMetadataUpdated` to
+`ITEM_METADATA_UPDATED`, `onItemCancelled` to `ITEM_CANCELLED`, `onItemReceivedBid` to
+`ITEM_RECEIVED_BID`, `onCollectionOffer` to `COLLECTION_OFFER`, `onTraitOffer` to `TRAIT_OFFER`,
+`onOrderInvalidate` to `ORDER_INVALIDATE`, and `onOrderRevalidate` to `ORDER_REVALIDATE`.
+
+### Handlers
+
+A handler receives `{ type, seq, message }`. `message` is the object a Phoenix handler received,
+with `event_type` and `payload`. `type` narrows `message`, so one handler can serve several event
+types:
 
 ```typescript
-import { OpenSeaStreamClient } from "@opensea/sdk/stream";
+import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream"
 
-const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
+const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" })
+
+const subscription = client.subscribe(
+  {
+    collections: ["doodles-official", "pudgypenguins"],
+    events: [EventType.ITEM_SOLD, EventType.ITEM_LISTED],
+  },
+  event => {
+    if (event.type === EventType.ITEM_SOLD) {
+      console.log(event.seq, event.message.payload.sale_price)
+    } else {
+      console.log(event.seq, event.message.payload.base_price)
+    }
+  },
+)
+
+subscription.unsubscribe()
 ```
 
-`sessionStorage` was only ever read by the underlying library's long-poll
-fallback, which the OpenSea stream does not use, so `node-localstorage` was
-never doing anything.
+`seq` is the event's stream ID. Store the last one you handled if you want to resume after a
+restart.
 
-On a runtime older than Node 22 you can still supply an implementation:
+### Resuming and gaps
 
-```typescript no-check
-// Not type-checked: `ws` is your dependency, not the SDK's, so its types are not installed here.
-import { WebSocket } from "ws";
-import { OpenSeaStreamClient } from "@opensea/sdk/stream";
+The client resumes on its own after a dropped socket. To resume after your process restarts, pass
+the last `seq` you handled as `since`:
+
+```typescript
+import {
+  EventType,
+  OpenSeaStreamClient,
+  StreamConnectionError,
+  StreamGapError,
+} from "@opensea/sdk/stream"
+
+let lastSeq: string | undefined = process.env.LAST_SEQ
 
 const client = new OpenSeaStreamClient({
   apiKey: "YOUR_API_KEY",
-  connectOptions: { transport: WebSocket },
-});
+  onError: error => {
+    if (error instanceof StreamGapError) {
+      // Backfill error.gap.after to error.gap.to from the REST events
+      // endpoints, then resubscribe with error.since to continue after the gap.
+      console.error("backfill", error.gap.after, "to", error.gap.to)
+    } else if (error instanceof StreamConnectionError) {
+      // Resubscribe with error.since, the last event delivered. If that is older
+      // than the server keeps, the new socket reports a StreamGapError.
+      console.error("resubscribe with since:", error.since)
+    }
+  },
+})
+
+client.subscribe(
+  { events: [EventType.ITEM_SOLD], ...(lastSeq ? { since: lastSeq } : {}) },
+  event => {
+    lastSeq = event.seq
+  },
+)
 ```
 
-### `apiKey` replaces `token`
+A `StreamGapError` means the server no longer had some of the events you missed. Its `gap` names
+the lost range, and its `since` is the last lost event: fetch the range from the REST events
+endpoints, then resubscribe with `since` to continue after it. A `StreamConnectionError` means
+`maxFailedConnects` attempts in a row failed, or the server refused the request (close codes 4400 to
+4499), which is not retried. Its `since` is the last event delivered; if that is older than the server
+keeps, the resubscribed socket reports a `StreamGapError`. Both stop
+the socket.
 
-Pass the key as `apiKey`, the name `OpenSeaAPIConfig.apiKey` uses everywhere
-else in the SDK. `token` is not accepted: a config that sets only `token`
-throws "An OpenSea API key is required".
+### Configuration
 
-### `onItemReceivedOffer` is gone
-
-The Stream API never emitted `item_received_offer`, so a handler registered
-with `onItemReceivedOffer` could not fire. Item-level offers arrive as
-`item_received_bid`. Use `onItemReceivedBid`, `EventType.ITEM_RECEIVED_BID`,
-`ItemReceivedBidEvent` and `ItemReceivedBidEventPayload` in place of
-`onItemReceivedOffer`, `EventType.ITEM_RECEIVED_OFFER`,
-`ItemReceivedOfferEvent` and `ItemReceivedOfferEventPayload`:
-
-```typescript
-import { OpenSeaStreamClient } from "@opensea/sdk/stream";
-
-const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
-
-client.onItemReceivedBid("doodles-official", event => {
-  console.log(event.payload.base_price);
-});
-```
-
-### `connectOptions` is a smaller, SDK-owned type
-
-It was `Partial<SocketConnectOption>` borrowed from `@types/phoenix`. It is now
-`StreamConnectOptions`:
-
-| Option | Status |
+| Phoenix client option | Version 17 |
 |---|---|
-| `transport` | Kept |
-| `params` | Kept |
-| `timeout` | Kept |
-| `heartbeatIntervalMs` | Kept |
-| `reconnectAfterMs` | Kept |
-| `sessionStorage` | Removed, only used by the unused long-poll fallback |
-| `longPollFallbackMs` | Removed, the stream is WebSocket only |
-| `binaryType`, `vsn`, `encode`, `decode` | Removed, the wire format is fixed |
+| `apiKey` (`token` in `@opensea/stream-js`) | `apiKey` (required) |
+| `network`, `apiUrl` | `endpoint`, default `wss://stream-api.opensea.io`. A host other than OpenSea's or loopback also needs `allowNonOpenSeaEndpoint: true`, since the key is sent to it. |
+| `connectOptions.transport` | `webSocket`, a `WebSocket` constructor for runtimes without a global one. Node 22 and browsers need none, so drop `ws` and `node-localstorage`. |
+| `connectOptions.reconnectAfterMs` | `reconnectAfterMs` |
+| `connectOptions.heartbeatIntervalMs`, `timeout` | None. The client sends a keepalive every 30 seconds. |
+| `onError` | `onError`, which also receives `StreamGapError` and `StreamConnectionError` |
+| `logLevel` | `logger`, a function that receives each log line |
+| `onEvent` | None. Filter inside the `subscribe` handler. |
+| None | `maxCollectionsPerSocket` (default 50), `maxFailedConnects` (default 30) |
 
-Passing a removed option is a TypeScript error. At runtime unknown keys are
-ignored, so an unmigrated call site will not crash.
+The exports `ClientConfig`, `StreamConnectOptions`, `OnClientEvent`, `Network`, `LogLevel` and
+`Callback` were only used by the Phoenix client and are gone. `EventType` and the event payload
+types are unchanged.
 
-### Unsubscribing drops one handler, not the whole collection
+## Writing your own client
 
-This is a bug fix, and the one behavior change that could affect working code.
-
-Previously every `on*` method returned a function that left the entire channel
-for that collection. Two subscriptions on the same collection meant unsubscribing
-from one silently stopped the other:
-
-```typescript
-import { OpenSeaStreamClient } from "@opensea/sdk/stream";
-
-const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
-const onListing = console.log;
-const onSale = console.log;
-
-const stopListings = client.onItemListed("doodles-official", onListing);
-client.onItemSold("doodles-official", onSale);
-
-stopListings();
-// Before: onSale stopped firing too.
-// Now:    onSale keeps firing. The topic is left only when its last
-//         handler is removed.
-```
-
-If you were relying on the old behavior to tear down a collection, call every
-returned unsubscribe function, or call `client.disconnect()` to drop everything.
-
-### Mixing `onEvents` and an individual `on*` method now works
-
-`onEvents` sends a server-side event filter in its subscription. In
-`@opensea/stream-js`, the first subscriber to a collection fixed that filter, so
-this combination silently produced a handler that never fired:
-
-```typescript
-import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream";
-
-const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
-const onListing = console.log;
-const onSale = console.log;
-
-client.onEvents("doodles-official", [EventType.ITEM_SOLD], onSale);
-// Before: the server kept filtering to item_sold, so onListing never fired.
-// Now:    the filter widens and both handlers receive their events.
-client.onItemListed("doodles-official", onListing);
-```
-
-Widening re-establishes the subscription, so a few events on that collection can
-be missed in the moment it takes to re-join. Subscribing with the full set up
-front avoids that:
-
-```typescript
-import { EventType, OpenSeaStreamClient } from "@opensea/sdk/stream";
-
-const client = new OpenSeaStreamClient({ apiKey: "YOUR_API_KEY" });
-const handler = console.log;
-
-client.onEvents(
-  "doodles-official",
-  [EventType.ITEM_SOLD, EventType.ITEM_LISTED],
-  handler,
-);
-```
-
-### Node 22.12.0 is the minimum
-
-`@opensea/sdk` requires Node 22.12.0 or newer. Node 20 reached end of life in
-April 2026 and has no global `WebSocket`, and Node 22.12.0 enabled unflagged
-`require()` of ESM dependencies.
-
-### The `phoenix` dependency is gone
-
-The client speaks the protocol directly, so the dependency tree for
-`@opensea/sdk/stream` is empty. Importing the subpath pulls in no ethers, no
-seaport, and no third-party runtime code.
-
-## What did not change
-
-- Every `on*` method: `onItemListed`, `onItemSold`, `onItemTransferred`,
-  `onItemMetadataUpdated`, `onItemCancelled`, `onItemReceivedBid`,
-  `onCollectionOffer`, `onTraitOffer`,
-  `onOrderInvalidate`, `onOrderRevalidate`, and `onEvents`.
-- Every event and payload type other than the `ItemReceivedOffer` ones,
-  unchanged field for field.
-- `EventType`, `LogLevel`, `Network`, `OnClientEvent`, and `Callback`.
-- `connect()`, `disconnect()`, the `onError` and `onEvent` callbacks, and the
-  `"*"` wildcard for all collections.
-- Automatic reconnection with backoff, and re-subscription after a reconnect.
-
-## Types collide with the SDK root, so import from the subpath
-
-`EventType`, `Trait`, `TraitOfferEvent`, and `CollectionOfferEvent` exist in
-both `@opensea/sdk` and `@opensea/sdk/stream` with different shapes. The stream
-versions are only exported from the subpath. Import them from
-`@opensea/sdk/stream`, and alias if you need both in one file:
-
-```typescript
-import { EventType as StreamEventType } from "@opensea/sdk/stream";
-import { AssetEventType } from "@opensea/sdk";
-```
+If you don't use the SDK, the [Stream API reference](https://docs.opensea.io/reference/stream-api)
+documents the wire protocol: the `/subscribe` query parameters, the `os.v2.jsonl` message format,
+`since` and `gap` records, and the 30-second keepalive.

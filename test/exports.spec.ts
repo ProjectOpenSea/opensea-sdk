@@ -63,21 +63,21 @@ describe("Root exports", () => {
 
 describe("Stream subpath exports", () => {
   test("exports the stream client and event types", async () => {
-    const { OpenSeaStreamClient, EventType, LogLevel, Network } = await import(
+    const { OpenSeaStreamClient, EventType, STREAM_ENDPOINT } = await import(
       "../src/stream"
     )
     expect(typeof OpenSeaStreamClient).toBe("function")
     expect(EventType.ITEM_LISTED).toBe("item_listed")
-    expect(LogLevel.WARN).toBe(40)
-    expect(Network.MAINNET).toBe("mainnet")
+    expect(STREAM_ENDPOINT).toBe("wss://stream-api.opensea.io")
   })
 
-  test("does not leak transport internals", async () => {
+  test("exports the subscribe client, not the v1 client or the V2 names", async () => {
     const mod = await import("../src/stream")
-    // The transport abstraction is deliberately internal so it can be
-    // reshaped for a future stream backend without a breaking change.
-    expect(mod).not.toHaveProperty("PhoenixChannelsTransport")
-    expect(mod).not.toHaveProperty("StreamTransport")
+    expect(typeof mod.OpenSeaStreamClient.prototype.subscribe).toBe("function")
+    expect(mod).not.toHaveProperty("OpenSeaStreamV2Client")
+    expect(mod).not.toHaveProperty("STREAM_V2_ENDPOINT")
+    expect(mod).not.toHaveProperty("LogLevel")
+    expect(mod).not.toHaveProperty("Network")
   })
 
   test("stream types are not re-exported from the SDK root", async () => {

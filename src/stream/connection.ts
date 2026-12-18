@@ -1,4 +1,4 @@
-import { StreamV2ConnectionError, type StreamV2WebSocket } from "./types"
+import { StreamConnectionError, type StreamWebSocket } from "./client-types"
 
 /** A stream ID `[ms, n]`; the optional `0/` prefix carries no order. */
 export type StreamPosition = readonly [number, number]
@@ -78,10 +78,7 @@ export interface ConnectionTarget {
 
 export interface ConnectionCallbacks {
   /** Opens a socket for `since` (exclusive), or live when `null`. */
-  createSocket(
-    target: ConnectionTarget,
-    since: string | null,
-  ): StreamV2WebSocket
+  createSocket(target: ConnectionTarget, since: string | null): StreamWebSocket
   onEvent(
     type: string,
     seq: string,
@@ -102,7 +99,7 @@ export interface ConnectionCallbacks {
   /** The server's clock, in ms, from a welcome or ping. */
   onServerTime(ms: number): void
   /** Gave up after `maxFailedConnects` attempts in a row, or at once with `cause`. */
-  onFailed(attempts: number, cause?: StreamV2ConnectionError): void
+  onFailed(attempts: number, cause?: StreamConnectionError): void
   onError(error: unknown): void
   log(message: string): void
 }
@@ -113,7 +110,7 @@ export interface ConnectionCallbacks {
  * socket missed and nothing is lost or repeated.
  */
 export class Connection {
-  private socket: StreamV2WebSocket | null = null
+  private socket: StreamWebSocket | null = null
   private welcomed = false
   private failures = 0
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -175,12 +172,12 @@ export class Connection {
     this.welcomed = false
     this.idleTimeoutMs = null
     this.callbacks.log(`connecting "${this.name}"`)
-    let socket: StreamV2WebSocket
+    let socket: StreamWebSocket
     try {
       this.resumed = this.positionId !== null
       socket = this.callbacks.createSocket(this.target, this.positionId)
     } catch (error) {
-      if (error instanceof StreamV2ConnectionError) {
+      if (error instanceof StreamConnectionError) {
         this.closed = true
         this.callbacks.onFailed(this.failures + 1, error)
         return
@@ -226,7 +223,7 @@ export class Connection {
         this.closed = true
         this.callbacks.onFailed(
           this.failures + 1,
-          new StreamV2ConnectionError(
+          new StreamConnectionError(
             `Server refused the subscription (${code}): ${event?.reason || "bad request"}`,
             this.target.collections ? [...this.target.collections].sort() : "*",
             this.positionId,
@@ -268,7 +265,7 @@ export class Connection {
     }, delay)
   }
 
-  private handleMessage(socket: StreamV2WebSocket, data: unknown): void {
+  private handleMessage(socket: StreamWebSocket, data: unknown): void {
     const text = decodeText(data)
     if (text === null) {
       this.callbacks.onError(
@@ -288,7 +285,7 @@ export class Connection {
   }
 
   /** The server's pings need no answer; the client's own keepalive shows it is still there. */
-  private startKeepalive(socket: StreamV2WebSocket): void {
+  private startKeepalive(socket: StreamWebSocket): void {
     if (this.keepaliveTimer) {
       clearInterval(this.keepaliveTimer)
     }
@@ -429,7 +426,7 @@ export class Connection {
     }
   }
 
-  private detach(socket: StreamV2WebSocket, reason?: string): void {
+  private detach(socket: StreamWebSocket, reason?: string): void {
     socket.onclose = null
     socket.onerror = null
     socket.onmessage = null
